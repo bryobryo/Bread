@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Bread · 面包板</title><style>:root{font-family:Inter,"Segoe UI","Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-size:13px;color:#222c3b;background:#f4f6f8;font-synthesis:none;--line:#e3e7ee;--blue:#275bd9;--blue-soft:#eaf0ff;--paper:#fff;--rail:64px;--panel:268px;--top:52px;--surface:#f4f6f9;--field:#f6f8fb;--ink:#263244;--muted:#758297;--soft-ink:#45536a;--hover:#edf2fa;--input-border:#dce2eb;}
+*{box-sizing:border-box;}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;}
+button,input,select,textarea{font:inherit;}
+button{cursor:pointer;white-space:nowrap;color:inherit;}
+button:disabled{cursor:not-allowed;opacity:.36;}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #6c94ff;outline-offset:2px;}
+svg{display:block;}
+button svg,.inline-icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;}
+[hidden]{display:none!important;}
+.topbar{height:var(--top);flex:none;display:flex;align-items:center;background:#fff;border-bottom:1px solid var(--line);z-index:4;gap:12px;padding:0 12px;}
+.project-heading{display:flex;align-items:center;flex:1;min-width:0;gap:7px;}
+.separator{width:1px;height:22px;background:#e0e5ec;display:inline-block;flex:none;}
+#project-name{border:1px solid transparent;font-weight:600;color:#374356;background:transparent;border-radius:5px;padding:7px 9px;width:min(210px,100%);min-width:65px;outline:none;}
+#project-name:hover,#project-name:focus{border-color:#dce2eb;background:#f9fafc;}
+.save-state{display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:11px;color:var(--muted);user-select:none;}
+.status-dot{width:6px;height:6px;background:#31a77e;border-radius:50%;display:inline-block;flex:none;}
+.header-actions{display:flex;align-items:center;gap:5px;}
+.button,.icon-button{height:34px;border:1px solid #dce2ea;background:#fff;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;font-weight:550;transition:background .12s,border-color .12s;}
+.button:hover,.icon-button:hover{background:#f4f7fc;border-color:#c8d2e1;}
+.button.ghost{border-color:transparent;background:transparent;color:#596678;padding:0 9px;}
+.button.ghost:hover{background:#f1f4f8;}
+.button.primary{background:var(--blue);border-color:var(--blue);color:white;box-shadow:0 2px 4px #285cda18;}
+.button.primary:hover{background:#1e4bc4;}
+.button.danger{color:#bd3d49;border-color:#f0d7db;background:#fff;}
+.button.danger:hover{background:#fff1f2;}
+.button svg{width:16px;height:16px;}
+.icon-button{width:34px;padding:0;}
+.panel-toggle{color:#758196;border-color:transparent;}
+.chevron{width:13px!important;height:13px!important;}
+.export-wrap{position:relative;}
+.menu{position:absolute;top:42px;right:0;min-width:236px;background:white;border:1px solid #dce3ed;border-radius:10px;box-shadow:0 12px 36px #17284221;padding:7px;z-index:9;}
+.menu-title{padding:8px 8px 3px;color:#8793a3;font-size:11px;}
+.menu button{background:transparent;border:0;width:100%;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:10px 8px;border-radius:6px;text-align:left;}
+.menu button:hover{background:#edf2fe;}
+.menu button b{font-weight:600;}
+.menu button span{font-size:11px;color:#8793a3;}
+.menu-sep{height:1px;background:#e8ebf0;margin:4px 0;}
+.workspace{flex:1;min-height:0;display:flex;position:relative;}
+.toolrail{width:var(--rail);flex:none;border-right:1px solid var(--line);background:white;display:flex;flex-direction:column;z-index:2;padding:8px 6px;overflow:auto;gap:3px;}
+.toolrail #tools{display:flex;flex-direction:column;gap:3px;}
+.tool{width:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;border:1px solid transparent;background:white;border-radius:8px;color:#647185;position:relative;height:51px;gap:4px;}
+.tool svg{width:20px;height:20px;}
+.tool span{font-size:11px;font-weight:500;}
+.tool:hover{background:#f3f6fb;color:#345ab8;}
+.tool.active{background:var(--blue-soft);border-color:#dce6ff;color:#285bd5;}
+.tool.active:before{position:absolute;content:"";width:3px;height:20px;border-radius:2px;background:#3f6ce6;left:-7px;top:16px;}
+.rail-divider{height:1px;background:#e5e9ef;margin:7px 5px;}
+.stage{flex:1;min-width:0;overflow:hidden;position:relative;touch-action:none;background:var(--surface);}
+.stage>svg{width:100%;height:100%;font-family:Inter,"Segoe UI","Noto Sans CJK SC",sans-serif;user-select:none;touch-action:none;}
+.stage[data-tool="wire"],.stage[data-tool="board"],.stage[data-tool="label"]{cursor:crosshair;}
+.stage[data-tool="select"] [data-type]{cursor:move;}
+.stage[data-tool="select"] [data-type="wire"]{cursor:pointer;}
+.stage.panning,.stage.panning *{cursor:grabbing!important;}
+.canvas-top{position:absolute;top:18px;left:18px;right:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:9px;pointer-events:none;}
+.mode-chip,.view-chip{display:flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid #e0e5ed;background:#fffffff2;border-radius:9px;box-shadow:0 2px 7px #1d355309;color:#45536a;}
+.mode-chip svg{width:21px;height:21px;color:#4c72ce;}
+.mode-chip strong{display:block;font-size:12px;line-height:1.2;font-weight:650;}
+.mode-chip small{font-size:11px;color:#8490a1;line-height:1.6;display:block;margin-top:2px;}
+.view-chip{font-size:11px;padding:8px 11px;white-space:nowrap;}
+.view-chip svg{width:15px;height:15px;color:#667994;}
+.canvas-bottom{position:absolute;bottom:16px;left:18px;right:18px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;}
+.canvas-note{position:absolute;left:0;bottom:0;color:#78869a;font-size:11px;max-width:35%;line-height:1.6;white-space:pre-line;}
+.zoom-control{pointer-events:auto;display:flex;align-items:center;gap:2px;padding:4px;border:1px solid #dce3ed;border-radius:9px;background:#fff;box-shadow:0 3px 12px #263d5b0c;}
+.zoom-control button{height:32px;min-width:32px;border:0;background:transparent;border-radius:5px;display:grid;place-items:center;color:#53627a;font-size:12px;}
+.zoom-control button:hover{background:#edf2fa;}
+.zoom-control #zoom-value{min-width:57px;font-variant-numeric:tabular-nums;font-weight:600;}
+.zoom-control .separator{height:20px;margin:0 2px;}
+.inspector{width:var(--panel);flex:none;background:#fff;overflow-y:auto;z-index:2;scrollbar-width:thin;scrollbar-color:#d8e0ed transparent;display:flex;flex-direction:column;border-left:0;border-right:1px solid var(--line);position:relative;left:auto;right:auto;box-shadow:none;}
+.inspector.hidden{display:none;}
+.panel-section{border-bottom:1px solid #e7ebf0;padding:16px 14px;}
+.panel-section:last-child{border-bottom:0;}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px;}
+.panel-heading h2{font-size:13px;font-weight:700;margin:0;letter-spacing:.03em;color:#303c51;}
+.panel-heading .subtle{font-size:11px;color:#8895a6;font-weight:450;}
+.panel-kicker{font-size:10px;letter-spacing:1.1px;color:#8a96a8;text-transform:uppercase;font-weight:650;margin-bottom:7px;}
+.intro-title{font-size:17px;letter-spacing:-.25px;font-weight:700;margin:0 0 7px;}
+.muted{color:#7b8798;font-size:12px;line-height:1.7;margin:0;}
+.small{font-size:11px;}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:14px;}
+.stat{border:1px solid #e5eaf1;background:#fafbfd;border-radius:7px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;}
+.stat span{color:#7d889b;font-size:11px;}
+.stat b{font-size:17px;font-variant-numeric:tabular-nums;color:#34425a;font-weight:650;}
+.form-group{margin:0 0 12px;}
+.form-group:last-child{margin-bottom:0;}
+.form-group label,.field-label{font-size:11px;font-weight:550;color:#768295;display:block;margin-bottom:6px;}
+.input,.form-group input:not([type=checkbox]):not([type=color]),.form-group select{width:100%;min-height:33px;border:1px solid #dce2eb;border-radius:6px;background:#fff;padding:6px 8px;color:#33425a;outline:none;}
+.form-group input:focus,.form-group select:focus{border-color:#7199f4;box-shadow:0 0 0 2px #dce7ff;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.wide{width:100%;}
+.preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;}
+.preset{border:1px solid #dce3ec;background:#fff;border-radius:7px;padding:8px 3px;display:flex;flex-direction:column;gap:4px;align-items:center;font-weight:600;font-size:12px;}
+.preset small{font-size:10px;color:#8794a7;font-weight:400;}
+.preset:hover,.preset.active{background:#edf3ff;border-color:#99b3f5;color:#275bd9;}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px;font-size:12px;color:#45536a;}
+.toggle{appearance:none;width:32px;height:19px;background:#d4dae4;border-radius:12px;position:relative;margin:0;cursor:pointer;flex:none;transition:background .12s;}
+.toggle:checked{background:#3668de;}
+.toggle:before{content:"";position:absolute;width:13px;height:13px;background:white;border-radius:50%;top:3px;left:3px;transition:transform .12s;box-shadow:0 1px 3px #0002;}
+.toggle:checked:before{transform:translateX(13px);}
+.segmented{display:flex;background:#f1f4f8;padding:3px;border:1px solid #e7ebf0;border-radius:7px;gap:2px;margin-bottom:9px;}
+.segmented button{border:0;border-radius:5px;flex:1;background:transparent;padding:6px 4px;color:#718097;font-size:11px;}
+.segmented button.active{background:white;color:#2b5cd1;box-shadow:0 1px 3px #263e6620;font-weight:650;}
+.layer-list{display:flex;flex-direction:column;gap:4px;margin:7px 0;}
+.layer-row{display:flex;align-items:center;gap:8px;width:100%;background:white;border:1px solid transparent;border-radius:6px;padding:7px 8px;text-align:left;color:#657389;font-size:12px;}
+.layer-row:hover{background:#f4f7fc;}
+.layer-row.active{background:#eef3ff;border-color:#dbe5ff;color:#2e5bc4;font-weight:600;}
+.layer-row .count{margin-left:auto;color:#8591a4;font-size:11px;font-variant-numeric:tabular-nums;}
+.layer-row svg{width:14px;height:14px;}
+.layer-swatch{width:11px;height:11px;border-radius:3px;background:#a5b6d4;}
+.layer-row.active .layer-swatch{background:#4c75e3;}
+.rule-note{display:flex;align-items:flex-start;gap:8px;padding:10px;background:#f5f7fb;border:1px solid #e6ebf3;border-radius:7px;margin-top:12px;color:#6e7b8f;font-size:11px;line-height:1.65;}
+.rule-note svg{width:14px;height:14px;margin-top:2px;flex:none;stroke:#8296b4;}
+.color-grid{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px;}
+.swatch{width:25px;height:25px;border:2px solid white;outline:1px solid #d8e0eb;border-radius:50%;padding:0;background:var(--swatch);display:grid;place-items:center;color:#fff;}
+.swatch.active{outline:2px solid #3767db;}
+.swatch svg{width:13px;height:13px;stroke-width:2;}
+.color-custom{display:flex;align-items:center;gap:8px;color:#7a8799;font-size:11px;}
+.color-custom input{width:31px;height:25px;background:#fff;border:1px solid #dce3ed;border-radius:5px;padding:2px;cursor:pointer;}
+.panel-actions{display:flex;gap:7px;margin-top:11px;}
+.panel-actions button{flex:1;font-size:12px;padding:0 7px;}
+.pin-summary{padding:10px;border-radius:7px;background:#f5f7fb;font-size:11px;line-height:1.65;color:#68758a;margin-bottom:12px;}
+.endpoint-list{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+.endpoint{display:flex;justify-content:space-between;align-items:center;padding:8px 9px;background:#f6f8fb;border:1px solid #e7ebf2;border-radius:6px;color:#6a7890;font-size:11px;}
+.endpoint code{font-family:Consolas,monospace;color:#34425a;font-weight:600;}
+.statusbar{height:30px;flex:none;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:0 14px;color:#758297;font-size:11px;white-space:nowrap;z-index:3;}
+.statusbar>div{display:flex;align-items:center;gap:7px;}
+.status-right{margin-left:auto;}
+.statusbar .separator{height:12px;}
+.toast{position:absolute;bottom:68px;left:50%;transform:translateX(-50%);z-index:5;padding:11px 16px;background:#25334b;color:#fff;border-radius:8px;box-shadow:0 5px 20px #25334b33;font-size:12px;max-width:80%;line-height:1.5;text-align:center;}
+.toast.error{background:#a63340;}
+.toast.success{background:#245c4d;}
+.empty{font-size:12px;line-height:1.6;color:#7d8ba0;}
+.wire-hit{pointer-events:stroke;}
+.hole-hit{pointer-events:all;}
+dialog{width:min(520px,95vw);border:1px solid #dce3ed;border-radius:15px;box-shadow:0 20px 70px #142a4933;padding:23px;color:var(--ink);}
+dialog::backdrop{background:#1e293b66;backdrop-filter:blur(2px);}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;}
+.dialog-head h2{font-size:18px;margin:0;}
+.dialog-head button{border:0;}
+.shortcut-grid{display:grid;grid-template-columns:1fr auto;gap:12px 8px;padding:15px 0;border-top:1px solid #e8ebf0;border-bottom:1px solid #e8ebf0;margin:16px 0;color:#516078;font-size:12px;}
+kbd{display:inline-block;border:1px solid #d9e0eb;background:#f7f9fc;padding:2px 5px;border-radius:4px;font:11px Consolas,monospace;color:#49566d;}
+dialog .wide{margin-top:16px;}
+.sr-only{position:absolute;left:-10000px;}
+.history-actions{display:flex;align-items:center;gap:3px;flex:none;}
+.history-actions .icon-button{border-color:transparent;background:transparent;}
+.history-actions .separator{margin:0 3px;}
+.history-actions .icon-button:hover{background:var(--hover);}
+.project-heading #project-name{width:min(190px,100%);min-width:70px;padding-left:5px;}
+.save-state.saved{color:#28866a;}
+.sidebar{display:flex;flex:none;min-height:0;z-index:3;position:relative;}
+.side-header{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid var(--line);font-weight:600;font-size:12px;color:var(--muted);}
+.side-header button{width:26px;height:26px;border-color:transparent;background:transparent;}
+.side-header button svg{width:15px;height:15px;}
+.part-preview{color:var(--soft-ink);margin:2px 0 12px;padding:7px;background:var(--field);border:1px solid var(--line);border-radius:7px;}
+.part-preview svg{width:100%;height:50px;fill:currentColor;}
+.stage[data-tool="chip"],.stage[data-tool="part"]{cursor:crosshair;}
+.stage[data-tool="select"] [data-type="part"]{cursor:move;}
+.help-tabs{margin:15px 0 12px;}
+.help-tabs button{font-size:12px;padding:8px 5px;}
+.settings-section{padding:12px 0;border-bottom:1px solid var(--line);}
+.settings-section h3{margin:0 0 8px;font-size:12px;color:var(--muted);font-weight:600;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;font-size:13px;}
+.setting-row small{display:block;font-size:11px;color:var(--muted);margin-top:4px;}
+.setting-row select{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:7px 10px;color:var(--ink);}
+.about-title{display:flex;align-items:center;gap:14px;margin:20px 0;color:var(--ink);}
+.about-title h3{font-size:22px;letter-spacing:-.5px;margin:0 0 4px;}
+.about-title h3 small{font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0;}
+.about-title svg{color:var(--blue);}
+.statusbar #object-count{overflow:hidden;text-overflow:ellipsis;}
+:root[data-theme="dark"]{color-scheme:dark;color:#dce4ef;background:#1b2029;--paper:#202630;--ink:#e1e7ef;--muted:#98a6b9;--soft-ink:#c4cfde;--line:#333d4d;--surface:#181e27;--field:#272f3c;--hover:#303b4c;--input-border:#414d60;--blue:#4d7cf0;--blue-soft:#243b64}
+[data-theme="dark"] :is(.topbar,.toolrail,.inspector,.statusbar,.button,.icon-button,.menu,dialog,.zoom-control,.layer-row,.tool,.preset,.mode-chip,.view-chip){background:var(--paper);color:var(--soft-ink);border-color:var(--line)}
+[data-theme="dark"] :is(.button.ghost,.panel-toggle,.tool,.side-header button,.history-actions button,.layer-row){border-color:transparent}
+[data-theme="dark"] :is(.button:hover,.icon-button:hover,.tool:hover,.layer-row:hover,.menu button:hover,.zoom-control button:hover){background:var(--hover);color:var(--ink)}
+[data-theme="dark"] .button.primary{background:#3866db;border-color:#3866db;color:white}
+[data-theme="dark"] .button.primary:hover{background:#4a77e9}
+[data-theme="dark"] .button.danger{color:#f1a1a5;border-color:#63414a}
+[data-theme="dark"] .button.danger:hover{background:#482a33}
+[data-theme="dark"] :is(.tool.active,.preset.active,.layer-row.active){background:var(--blue-soft);color:#a9c4ff;border-color:#3a568a}
+[data-theme="dark"] :is(.panel-section,.shortcut-grid,.menu-sep,.rail-divider,.separator,.side-header){border-color:var(--line)}
+[data-theme="dark"] :is(.separator,.rail-divider,.menu-sep){background:var(--line)}
+[data-theme="dark"] :is(.pin-summary,.stat,.rule-note,.endpoint,.segmented,kbd){background:var(--field);border-color:var(--line);color:var(--soft-ink)}
+[data-theme="dark"] .segmented button.active{background:#3a475b;color:#c2d5ff}
+[data-theme="dark"] .segmented button{color:var(--muted)}
+[data-theme="dark"] :is(.panel-heading h2,.intro-title,.stat b,.endpoint code,.mode-chip strong,.dialog-head h2){color:var(--ink)}
+[data-theme="dark"] :is(.muted,.small,.field-label,.form-group label,.toggle-row,.stat span,.mode-chip small,.layer-row .count,.statusbar,.canvas-note,.panel-heading .subtle,.panel-kicker,.color-custom,.menu-title,.menu button span,.empty){color:var(--muted)}
+[data-theme="dark"] :is(.form-group input:not([type=checkbox]):not([type=color]),.form-group select,.color-custom input,#project-name){background:var(--field);border-color:var(--input-border);color:var(--ink)}
+[data-theme="dark"] #project-name{background:transparent;border-color:transparent}
+[data-theme="dark"] #project-name:hover,[data-theme="dark"] #project-name:focus{background:var(--field);border-color:var(--input-border)}
+[data-theme="dark"] .form-group input:focus{box-shadow:0 0 0 2px #456da166}
+[data-theme="dark"] .swatch{border-color:var(--paper);outline-color:#465369}
+[data-theme="dark"] .swatch.active{outline-color:#81a5f9}
+[data-theme="dark"] .toggle{background:#465369}
+[data-theme="dark"] .toggle:checked{background:#4d7cf0}
+[data-theme="dark"] .zoom-control button{color:var(--soft-ink)}
+[data-theme="dark"] #grid circle{fill:#617086;opacity:.48}
+[data-theme="dark"] .save-state.saved{color:#70d7b3}
+@media (max-width:1050px){
+.save-state{display:none;}
+.topbar{padding:0 12px;gap:7px;}
+.header-actions{gap:4px;}
+:root{--panel:250px;--rail:60px;}
+.project-heading #project-name{width:130px;}
+}
+@media (max-width:760px){
+:root{--rail:54px;--panel:235px;--top:50px;}
+.project-heading{display:flex;flex:1;}
+.header-actions{margin-left:auto;gap:2px;}
+.header-actions .ghost{padding:0 4px;}
+.header-actions .separator{display:none;}
+.inspector{position:absolute;top:0;bottom:0;left:var(--rail);right:auto;box-shadow:4px 0 20px #263d5b13;}
+.inspector.hidden{display:none;}
+.toolrail{padding:7px 4px;}
+.tool{height:47px;}
+.tool.active:before{top:15px;left:-5px;}
+.canvas-top{left:10px;right:10px;top:10px;}
+.mode-chip small{display:none;}
+.canvas-note{display:none;}
+.status-right span:not(:first-child){display:none;}
+.statusbar{gap:7px;}
+.statusbar #object-count{font-size:10px;}
+.view-chip{display:none;}
+.topbar{padding:0 7px;}
+.history-actions{gap:0;}
+.history-actions .icon-button{width:29px;}
+.project-heading #project-name{width:100%;font-size:11px;min-width:50px;}
+.header-actions .button{padding:0 6px;font-size:11px;}
+.header-actions .icon-button{width:28px;}
+.side-header{padding:8px 10px;}
+.sidebar{width:var(--rail);}
+.header-actions .ghost span{display:none;}
+}
+@media (max-width:450px){
+.header-actions .ghost{display:inline-flex;}
+.header-actions .button{padding:0 5px;}
+.header-actions .button span{display:none;}
+.header-actions #load-demo{display:none;}
+.header-actions .icon-button{width:27px;}
+.history-actions .separator{display:none;}
+.project-heading #project-name{min-width:40px;}
+.status-right{display:none;}
+}
+</style></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><defs>
+<symbol id="i-select" viewBox="0 0 24 24"><path d="M5 3l14 11-7 1.5-3 6z"/></symbol>
+<symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M4 12h16M7 8h.01M12 8h.01M17 8h.01M7 16h.01M12 16h.01M17 16h.01" stroke-width="2.4"/></symbol>
+<symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="14" rx="2"/><path d="M3 8h3m-3 4h3m-3 4h3m12-8h3m-3 4h3m-3 4h3M10 5v2h4V5"/></symbol>
+<symbol id="i-part" viewBox="0 0 24 24"><path d="M2 12h5m10 0h5"/><rect x="7" y="8" width="10" height="8" rx="1"/><circle cx="2" cy="12" r=".8"/><circle cx="22" cy="12" r=".8"/></symbol>
+<symbol id="i-wire" viewBox="0 0 24 24"><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/><path d="M4 17V9h16V7"/></symbol>
+<symbol id="i-label" viewBox="0 0 24 24"><path d="M4 6V4h16v2M12 4v16m-4 0h8"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5l-5 5 5 5M3 10h11a6 6 0 0 1 0 12" transform="translate(0 -2)"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 5l5 5-5 5m5-5H10a6 6 0 0 0 0 12" transform="translate(0 -2)"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 7m-3-7V5m0 7h7"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+<symbol id="i-new" viewBox="0 0 24 24"><path d="M13 3H5v18h14V9zm0 0v6h6M9 14h6m-3-3v6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+</defs></svg>
+<header class="topbar">
+  <div class="history-actions"><button id="undo" class="icon-button" title="撤销 Ctrl+Z" aria-label="撤销"><svg><use href="#i-undo"/></svg></button><button id="redo" class="icon-button" title="重做 Ctrl+Shift+Z" aria-label="重做"><svg><use href="#i-redo"/></svg></button><span class="separator"></span></div>
+  <div class="project-heading"><input id="project-name" maxlength="120" aria-label="工程名称" spellcheck="false"><span id="save-indicator" class="save-state"></span></div>
+  <div class="header-actions"><button class="button ghost" id="new-project" title="新建工程"><svg><use href="#i-new"/></svg><span>新建</span></button><button class="button ghost" id="load-demo" title="载入示例">示例</button><span class="separator"></span><button class="button" id="import-btn"><svg><use href="#i-upload"/></svg><span>导入</span></button><div class="export-wrap"><button class="button primary" id="export-btn" aria-expanded="false"><svg><use href="#i-download"/></svg>导出<svg class="chevron"><use href="#i-chevron"/></svg></button><div id="export-menu" class="menu" hidden><div class="menu-title">工程文件</div><button data-export="json"><b>JSON</b><span>可再次导入</span></button><div class="menu-sep"></div><div class="menu-title">接线示意图</div><button data-export="png"><b>PNG 图片</b><span>当前视图</span></button><button data-export="svg"><b>SVG 矢量图</b><span>当前视图</span></button><div class="menu-sep"></div><button data-export="layers"><b>独立分层 PNG</b><span>ZIP · 全部层</span></button><button data-export="steps"><b>逐层累积 PNG</b><span>ZIP · 接线步骤</span></button></div></div><button class="icon-button panel-toggle" id="panel-toggle" title="显示或隐藏左侧属性" aria-label="显示或隐藏左侧属性"><svg><use href="#i-panel"/></svg></button><button id="help-btn" class="icon-button panel-toggle" title="帮助与设置" aria-label="帮助与设置"><svg><use href="#i-info"/></svg></button></div>
+  <input type="file" id="file-input" accept=".json,application/json" hidden>
+</header>
+<div class="workspace">
+  <div class="sidebar"><aside class="toolrail" aria-label="绘图工具"><div id="tools"></div><div class="rail-divider"></div><button id="layers-btn" class="tool" title="图层与显示" aria-pressed="false"><svg><use href="#i-layers"/></svg><span>图层</span></button></aside>
+  <aside class="inspector" id="inspector"><div class="side-header"><span id="side-title">工具属性</span><button class="icon-button" id="side-close" title="收起属性" aria-label="收起属性"><svg><use href="#i-close"/></svg></button></div><div id="inspector-content"></div></aside></div>
+  <main class="stage" id="stage" aria-label="面包板编辑画布"><svg id="canvas" role="img" aria-label="接线图" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".031" fill="#aeb8c6" opacity=".65"/></pattern></defs><rect id="grid-bg" fill="url(#grid)" pointer-events="none"/><g id="scene"></g><g id="overlay" pointer-events="none"></g></svg>
+    <div class="canvas-top"><div class="mode-chip"><span id="mode-icon"></span><div><strong id="mode-name">选择</strong><small id="mode-hint">选择对象，滚轮缩放 · 空格拖动平移</small></div></div><div id="view-chip" class="view-chip"></div></div>
+    <div class="canvas-bottom"><div class="canvas-note" id="canvas-note"></div><div class="zoom-control"><button id="zoom-out" title="缩小"><svg><use href="#i-minus"/></svg></button><button id="zoom-value" title="适应画布">100%</button><button id="zoom-in" title="放大"><svg><use href="#i-plus"/></svg></button><span class="separator"></span><button id="fit" title="适应全部对象"><svg><use href="#i-fit"/></svg></button></div></div>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </main>
+</div>
+<footer class="statusbar"><div><span class="status-dot"></span><span id="status-text">就绪</span></div><span id="object-count"></span><div class="status-right"><span id="pointer-pos">X — · Y —</span><span class="separator"></span><span>2.54 mm / 单位</span><span class="separator"></span><span>本地离线</span></div></footer>
+<dialog id="help-dialog"><div class="dialog-head"><h2>帮助与设置</h2><button class="icon-button" id="help-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<div class="help-tabs segmented"><button class="active" data-help-tab="settings">设置</button><button data-help-tab="tutorial">使用教程</button><button data-help-tab="about">关于 / 仓库</button></div>
+<div data-help-page="settings"><div class="settings-section"><h3>外观</h3><label class="setting-row" for="theme-choice"><span>主题<small>不影响导出的接线示意图</small></span><select id="theme-choice"><option value="light">浅色</option><option value="dark">深色</option></select></label></div><div class="settings-section"><h3>工程保存</h3><label class="setting-row" for="autosave-toggle"><span>自动保存<small>开启后，编辑会保存至当前浏览器</small></span><input id="autosave-toggle" type="checkbox" class="toggle"></label><div class="setting-row"><span>手动保存<small>不需要开启自动保存</small></span><button class="button" id="save-now">保存本地</button></div><div class="setting-row"><span>恢复草稿<small>读取 Bread 已保存的本地工程</small></span><button class="button" id="restore-draft">恢复</button></div><p class="muted small">默认关闭自动保存。本地存储不是文件备份；建议定期导出 JSON。</p></div></div>
+<div data-help-page="tutorial" hidden><p class="muted">选择工具，然后点击画布或孔位。芯片只表示封装几何，元件用两引脚和矩形本体表示。</p><div class="shortcut-grid"><span>选择 / 面包板 / 芯片 / 元件</span><span><kbd>V</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>P</kbd></span><span>导线 / 标注</span><span><kbd>W</kbd> <kbd>T</kbd></span><span>放置导线或元件</span><span>依次点击两个空闲孔位</span><span>重新选孔</span><span>选中对象，双击任一端点</span><span>图层与布线</span><span>左栏「图层」</span><span>取消接线 / 修改</span><span><kbd>Esc</kbd></span><span>平移 / 缩放</span><span><kbd>Space</kbd> + 拖动 / 滚轮</span><span>旋转芯片 / 删除</span><span><kbd>R</kbd> / <kbd>Delete</kbd></span><span>撤销 / 重做</span><span><kbd>Ctrl Z</kbd> / <kbd>Ctrl Shift Z</kbd></span></div><p class="muted small">导线只保存端点，路径和避让由程序生成。</p></div>
+<div data-help-page="about" hidden><div class="about-title"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M4 12h16M7 8h.01M12 8h.01M17 8h.01M7 16h.01M12 16h.01M17 16h.01" stroke-width="2.4"/></svg><div><h3>Bread <small>v0.1.2</small></h3><p class="muted">面包板接线编辑器</p></div></div><p class="muted">轻量、离线的几何接线绘图工具。使用 TypeScript 与 SVG，无运行时第三方依赖，不进行电路仿真。</p><div class="settings-section"><h3>项目仓库</h3><p class="muted">仓库地址尚未配置。完整源码随发布包提供。</p></div></div>
+<button class="button wide" id="help-ok">关闭</button></dialog>
+<script>"use strict";
+var Bread;
+(function (Bread) {
+    Bread.COLORS = ['#2563eb', '#e5484d', '#16865b', '#d97706', '#8758c7', '#1e293b', '#0891b2', '#c24178'];
+    Bread.clone = (x) => JSON.parse(JSON.stringify(x));
+    Bread.eq = (a, b) => Math.abs(a[0] - b[0]) < 1e-7 && Math.abs(a[1] - b[1]) < 1e-7;
+    Bread.add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+    Bread.refKey = (r) => `${r.board}/${r.hole}`;
+    Bread.id = (prefix) => prefix + '_' + (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 12);
+    function preset(size, x = 0, y = 0) { return { id: Bread.id('b'), x, y, columns: size === 170 ? 17 : size === 400 ? 30 : 63, rows: 5, gap: 3, railHoles: size === 170 ? 0 : size === 400 ? 25 : 50, split: false }; }
+    Bread.preset = preset;
+    const holeCache = new WeakMap();
+    function boardHoles(b) {
+        const key = [b.x, b.y, b.columns, b.rows, b.gap, b.railHoles, b.split].join(',');
+        const cached = holeCache.get(b);
+        if (cached?.key === key)
+            return cached.holes;
+        const h = [];
+        const bottom = 2 * (b.rows - 1) + b.gap;
+        for (let r = 0; r < b.rows * 2; r++)
+            for (let c = 0; c < b.columns; c++)
+                h.push({ id: String.fromCharCode(65 + r) + (c + 1), p: [b.x + c, b.y + (r < b.rows ? r : r - 1 + b.gap)], net: `${r < b.rows ? 'A' : 'B'}:${c + 1}` });
+        if (b.railHoles) {
+            const groups = Math.ceil(b.railHoles / 5);
+            const extra = Math.min(groups - 1, b.columns - b.railHoles);
+            const span = b.railHoles + extra;
+            const start = Math.floor((b.columns - span) / 2);
+            for (const [prefix, y] of [['T+', -3], ['T-', -2], ['B+', bottom + 2], ['B-', bottom + 3]]) {
+                for (let i = 0; i < b.railHoles; i++) {
+                    const c = start + i + Math.min(Math.floor(i / 5), extra);
+                    h.push({ id: prefix + (i + 1), p: [b.x + c, b.y + y], net: prefix + (b.split ? i < Math.ceil(b.railHoles / 2) ? ':1' : ':2' : ''), rail: true });
+                }
+            }
+        }
+        holeCache.set(b, { key, holes: h, byId: new Map(h.map(x => [x.id, x])), byPoint: new Map(h.map(x => [x.p.join(','), x])) });
+        return h;
+    }
+    Bread.boardHoles = boardHoles;
+    function boardBounds(b) { const bottom = 2 * (b.rows - 1) + b.gap; return { x: b.x - 1.3, y: b.y - (b.railHoles ? 4.1 : 1.5), w: b.columns + 1.6, h: bottom + (b.railHoles ? 8.2 : 3) }; }
+    Bread.boardBounds = boardBounds;
+    function hole(p, r) { const b = p.boards.find(b => b.id === r.board); if (!b)
+        return; boardHoles(b); return holeCache.get(b).byId.get(r.hole); }
+    Bread.hole = hole;
+    function holeAt(p, bid, pt) { const b = p.boards.find(b => b.id === bid); if (!b)
+        return; boardHoles(b); return holeCache.get(b).byPoint.get(pt.join(',')); }
+    Bread.holeAt = holeAt;
+    function rotate(p, r) { return r === 90 ? [-p[1], p[0]] : r === 180 ? [-p[0], -p[1]] : r === 270 ? [p[1], -p[0]] : p; }
+    Bread.rotate = rotate;
+    function pinOffsets(c) { const out = []; if (c.kind === 'dip') {
+        let n = c.pins / 2;
+        for (let i = 0; i < n; i++) {
+            out.push({ number: c.pins - i, p: [i, 0] }, { number: i + 1, p: [i, c.spacing] });
+        }
+    }
+    else
+        for (let i = 0; i < c.pins; i++)
+            out.push({ number: i + 1, p: [i, 0] }); return out; }
+    Bread.pinOffsets = pinOffsets;
+    function chipPins(p, c) { const a = hole(p, c.anchor); if (!a)
+        return []; return pinOffsets(c).map(k => { const pt = Bread.add(a.p, rotate(k.p, c.rotation)); const h = holeAt(p, c.anchor.board, pt); return { number: k.number, p: pt, ref: h ? { board: c.anchor.board, hole: h.id } : null }; }); }
+    Bread.chipPins = chipPins;
+    function occupied(p, ignore) { const m = new Map(); for (const c of p.chips)
+        if (c.id !== ignore)
+            for (const pin of chipPins(p, c))
+                if (pin.ref)
+                    m.set(Bread.refKey(pin.ref), c.id); for (const w of [...p.wires, ...p.components])
+        if (w.id !== ignore) {
+            m.set(Bread.refKey(w.from), w.id);
+            m.set(Bread.refKey(w.to), w.id);
+        } return m; }
+    Bread.occupied = occupied;
+    function canPlace(p, c) { const pins = chipPins(p, c); if (pins.length !== c.pins || pins.some(x => !x.ref))
+        return '所有引脚必须落在同一块面包板的有效孔位上'; const used = occupied(p, c.id); if (pins.some(x => used.has(Bread.refKey(x.ref))))
+        return '引脚孔位已被占用'; return null; }
+    Bread.canPlace = canPlace;
+    function partError(p, c) { if (!hole(p, c.from) || !hole(p, c.to) || Bread.refKey(c.from) === Bread.refKey(c.to))
+        return '元件需要两个不同的有效孔位'; if (c.from.board !== c.to.board)
+        return '两引脚元件必须位于同一块面包板'; const used = occupied(p, c.id); if (used.has(Bread.refKey(c.from)) || used.has(Bread.refKey(c.to)))
+        return '元件引脚孔位已占用'; return null; }
+    Bread.partError = partError;
+    function partGeometry(p, c) { const a = hole(p, c.from).p, b = hole(p, c.to).p, dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; const angle = Math.atan2(dy, dx) * 180 / Math.PI; const width = Math.min(1.9, length * .62), height = Math.min(.64, length * .48); const normal = [-dy / length, dx / length]; if (normal[1] > 0 || (normal[1] === 0 && normal[0] > 0)) {
+        normal[0] *= -1;
+        normal[1] *= -1;
+    } const label = [mid[0] + normal[0] * (height / 2 + .43), mid[1] + normal[1] * (height / 2 + .43)]; return { a, b, mid, angle, length, width, height, label }; }
+    Bread.partGeometry = partGeometry;
+    function simplify(pts) { const out = []; for (const p of pts) {
+        if (out.length && Bread.eq(out[out.length - 1], p))
+            continue;
+        out.push(p);
+        while (out.length >= 3) {
+            const [a, b, c] = out.slice(-3);
+            if ((a[0] === b[0] && b[0] === c[0] && (b[1] - a[1]) * (c[1] - b[1]) >= 0) || (a[1] === b[1] && b[1] === c[1] && (b[0] - a[0]) * (c[0] - b[0]) >= 0))
+                out.splice(out.length - 2, 1);
+            else
+                break;
+        }
+    } return out; }
+    Bread.simplify = simplify;
+    function orthogonal(a, b, vertical = false) { return simplify([a, vertical ? [a[0], b[1]] : [b[0], a[1]], b]); }
+    Bread.orthogonal = orthogonal;
+    // Route is a display preference, not part of the electrical connection.
+    function wirePoints(p, w, route = 'straight') { const a = hole(p, w.from), b = hole(p, w.to); if (!a || !b)
+        return []; return route === 'orthogonal' ? orthogonal(a.p, b.p) : [a.p, b.p]; }
+    Bread.wirePoints = wirePoints;
+    function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) {
+        const r = a % b;
+        a = b;
+        b = r;
+    } return a; }
+    // Integer lattice: canonical primitive direction and exact line invariant.
+    function segments(p, route = 'straight') { const out = []; for (const w of p.wires) {
+        const pts = wirePoints(p, w, route);
+        for (let i = 0; i < pts.length - 1; i++) {
+            const a = pts[i], b = pts[i + 1];
+            let dx = b[0] - a[0], dy = b[1] - a[1];
+            if (!dx && !dy)
+                continue;
+            const g = gcd(dx, dy);
+            dx /= g;
+            dy /= g;
+            if (dx < 0 || (dx === 0 && dy < 0)) {
+                dx = -dx;
+                dy = -dy;
+            }
+            const cross = dx * a[1] - dy * a[0], u = dx * a[0] + dy * a[1], v = dx * b[0] + dy * b[1], len = Math.hypot(dx, dy);
+            out.push({ wire: w.id, i, a, b, key: `${dx},${dy}:${cross}`, normal: [-dy / len, dx / len], lo: Math.min(u, v), hi: Math.max(u, v), lane: 0, offset: 0 });
+        }
+    } return out; }
+    Bread.segments = segments;
+    function overlap(a, b) { return a.key === b.key && Math.min(a.hi, b.hi) > Math.max(a.lo, b.lo); }
+    Bread.overlap = overlap;
+    function layout(p, route = 'straight') {
+        const segs = segments(p, route), conflicts = new Map(p.wires.map(w => [w.id, new Set()]));
+        const groups = new Map();
+        for (const s of segs) {
+            if (!groups.has(s.key))
+                groups.set(s.key, []);
+            groups.get(s.key).push(s);
+        }
+        for (const group of groups.values()) {
+            const sorted = [...group].sort((a, b) => a.lo - b.lo || a.hi - b.hi);
+            let cluster = [];
+            let right = -Infinity;
+            const assign = () => { let max = 0; const done = []; for (const s of cluster) {
+                const used = new Set(done.filter(q => q.wire !== s.wire && overlap(q, s)).map(q => q.lane));
+                let n = 0;
+                while (used.has(n === 0 ? 0 : n % 2 ? Math.ceil(n / 2) : -n / 2))
+                    n++;
+                s.lane = n === 0 ? 0 : n % 2 ? Math.ceil(n / 2) : -n / 2;
+                max = Math.max(max, Math.abs(s.lane));
+                for (const q of done)
+                    if (q.wire !== s.wire && overlap(q, s)) {
+                        conflicts.get(s.wire).add(q.wire);
+                        conflicts.get(q.wire).add(s.wire);
+                    }
+                done.push(s);
+            } const step = max ? Math.min(.19, .38 / max) : 0; for (const s of cluster)
+                s.offset = s.lane * step; };
+            for (const s of sorted) {
+                if (s.lo >= right && cluster.length) {
+                    assign();
+                    cluster = [];
+                    right = -Infinity;
+                }
+                cluster.push(s);
+                right = Math.max(right, s.hi);
+            }
+            if (cluster.length)
+                assign();
+        }
+        const layers = new Map();
+        for (const w of p.wires) {
+            const used = new Set([...conflicts.get(w.id)].map(x => layers.get(x)).filter(x => x !== undefined));
+            let l = 0;
+            while (used.has(l))
+                l++;
+            layers.set(w.id, l);
+        }
+        const paths = new Map(), byWire = new Map();
+        for (const s of segs) {
+            if (!byWire.has(s.wire))
+                byWire.set(s.wire, []);
+            byWire.get(s.wire).push(s);
+        }
+        const delta = (s) => [s.normal[0] * s.offset, s.normal[1] * s.offset];
+        const taper = (s, fromStart) => { const a = fromStart ? s.a : s.b, b = fromStart ? s.b : s.a, len = Math.hypot(b[0] - a[0], b[1] - a[1]), d = Math.min(.30, len / 4); return Bread.add(Bread.add(a, [(b[0] - a[0]) * d / len, (b[1] - a[1]) * d / len]), delta(s)); };
+        for (const w of p.wires) {
+            const ss = byWire.get(w.id) ?? [];
+            if (!ss.length)
+                continue;
+            const first = ss[0], last = ss[ss.length - 1], pts = [first.a];
+            if (first.offset)
+                pts.push(taper(first, true));
+            for (let i = 0; i < ss.length - 1; i++) {
+                const a = ss[i], b = ss[i + 1]; // auto orthogonal routes have only a right-angle join
+                pts.push(Bread.add(Bread.add(a.b, delta(a)), delta(b)));
+            }
+            if (last.offset)
+                pts.push(taper(last, false));
+            pts.push(last.b);
+            paths.set(w.id, pts.filter((q, i) => i === 0 || !Bread.eq(q, pts[i - 1])));
+        }
+        return { paths, layers, conflicts, count: p.wires.length ? Math.max(...layers.values()) + 1 : 0, overlaps: [...conflicts.values()].filter(x => x.size).length };
+    }
+    Bread.layout = layout;
+    function labelPosition(p, l) { const c = l.target ? p.chips.find(c => c.id === l.target) : undefined; const a = c && hole(p, c.anchor); return a ? Bread.add(a.p, rotate([l.x, l.y], c.rotation)) : [l.x, l.y]; }
+    Bread.labelPosition = labelPosition;
+    function bounds(p) { const pts = []; for (const b of p.boards) {
+        const r = boardBounds(b);
+        pts.push([r.x, r.y], [r.x + r.w, r.y + r.h]);
+    } for (const w of p.wires)
+        pts.push(...wirePoints(p, w)); for (const c of p.components) {
+        const g = partGeometry(p, c);
+        pts.push([g.mid[0] - g.width / 2 - .35, g.mid[1] - g.width / 2 - .35], [g.mid[0] + g.width / 2 + .35, g.mid[1] + g.width / 2 + .35]);
+        if (c.label) {
+            const width = [...c.label].reduce((n, ch) => n + (/[^\u0000-\u00ff]/.test(ch) ? 1.08 : .65), 0) * .55;
+            pts.push([g.label[0] - width / 2, g.label[1] - .55], [g.label[0] + width / 2, g.label[1] + .55]);
+        }
+    } for (const l of p.labels) {
+        const q = labelPosition(p, l), width = [...l.text].reduce((n, c) => n + (/[^\u0000-\u00ff]/.test(c) ? 1.08 : .65), 0) * l.size;
+        pts.push([q[0] - width / 2, q[1] - l.size], [q[0] + width / 2, q[1] + l.size]);
+    } if (!pts.length)
+        return { x: -3, y: -3, w: 36, h: 22 }; let loX = Infinity, loY = Infinity, hiX = -Infinity, hiY = -Infinity; for (const [x, y] of pts) {
+        loX = Math.min(loX, x);
+        loY = Math.min(loY, y);
+        hiX = Math.max(hiX, x);
+        hiY = Math.max(hiY, y);
+    } const x = loX - 1.1, y = loY - 1.1; return { x, y, w: hiX - x + 1.1, h: hiY - y + 1.1 }; }
+    Bread.bounds = bounds;
+    function blank() { return { version: 3, name: '未命名工程', boards: [preset(400)], chips: [], components: [], wires: [], labels: [] }; }
+    Bread.blank = blank;
+    function demo() {
+        const b = preset(400);
+        b.id = 'board-1';
+        const ref = (hole) => ({ board: b.id, hole });
+        return { version: 3, name: '重叠导线示例', boards: [b], chips: [{ id: 'chip-1', anchor: ref('E5'), kind: 'dip', pins: 14, spacing: 3, rotation: 0 }, { id: 'chip-2', anchor: ref('E19'), kind: 'dip', pins: 14, spacing: 3, rotation: 0 }], components: [{ id: 'part-1', from: ref('H7'), to: ref('H11'), label: 'R1 · 1 kΩ' }, { id: 'part-2', from: ref('I21'), to: ref('I25'), label: 'C1 · 100 nF' }], wires: [
+                { id: 'w1', from: ref('D6'), to: ref('D20'), color: Bread.COLORS[0] },
+                { id: 'w2', from: ref('D9'), to: ref('D23'), color: Bread.COLORS[2] },
+                { id: 'w3', from: ref('D13'), to: ref('D26'), color: Bread.COLORS[3] },
+                { id: 'w4', from: ref('T+4'), to: ref('A5'), color: Bread.COLORS[1] },
+                { id: 'w5', from: ref('G5'), to: ref('G19'), color: Bread.COLORS[4] },
+                { id: 'w6', from: ref('J11'), to: ref('B-10'), color: Bread.COLORS[5] },
+                { id: 'w7', from: ref('C16'), to: ref('J16'), color: Bread.COLORS[6] }
+            ], labels: [{ id: 'l1', target: 'chip-1', text: 'U1 · DIP-14', x: 3, y: 1.5, size: .66, color: '#f8fafc' }, { id: 'l2', target: 'chip-2', text: 'U2 · DIP-14', x: 3, y: 1.5, size: .66, color: '#f8fafc' }] };
+    }
+    Bread.demo = demo;
+    function validate(raw) {
+        const fail = (s) => { throw Error(s); };
+        const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+        const n = (v, min, max, int = false) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max && (!int || Number.isInteger(v));
+        const str = (v, max = 100) => typeof v === 'string' && v.length > 0 && v.length <= max;
+        const color = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+        const fields = (v, allowed) => Object.keys(v).every(k => allowed.split(' ').includes(k));
+        const ref = (r) => obj(r) && fields(r, 'board hole') && str(r.board, 80) && str(r.hole, 20);
+        const q = raw;
+        if (!obj(q) || q.version !== 3 || !str(q.name, 120) || !fields(q, 'version name boards chips components wires labels'))
+            fail('不支持的工程格式或版本，需要 Bread v3 JSON');
+        for (const k of ['boards', 'chips', 'components', 'wires', 'labels'])
+            if (!Array.isArray(q[k]) || q[k].length > (k === 'boards' ? 12 : 1000))
+                fail('对象数量超出限制或格式错误：' + k);
+        const ids = new Set();
+        for (const k of ['boards', 'chips', 'components', 'wires', 'labels'])
+            for (const a of q[k]) {
+                if (!obj(a) || !str(a.id, 80) || ids.has(a.id))
+                    fail('对象 ID 缺失或重复');
+                ids.add(a.id);
+            }
+        for (const b of q.boards)
+            if (!fields(b, 'id x y columns rows gap railHoles split') || !n(b.x, -10000, 10000, true) || !n(b.y, -10000, 10000, true) || !n(b.columns, 4, 100, true) || !n(b.rows, 2, 8, true) || !n(b.gap, 2, 10, true) || !n(b.railHoles, 0, b.columns, true) || typeof b.split !== 'boolean')
+                fail('面包板参数无效');
+        for (let i = 0; i < q.boards.length; i++)
+            for (let j = 0; j < i; j++) {
+                const a = boardBounds(q.boards[i]), b = boardBounds(q.boards[j]);
+                if (a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y)
+                    fail('面包板不能相互覆盖');
+            }
+        for (const c of q.chips)
+            if (!fields(c, 'id anchor kind pins spacing rotation') || !ref(c.anchor) || !['dip', 'inline'].includes(c.kind) || !n(c.pins, 2, 40, true) || (c.kind === 'dip' && (c.pins < 4 || c.pins % 2)) || !n(c.spacing, 2, 10, true) || ![0, 90, 180, 270].includes(c.rotation))
+                fail('元件参数无效');
+        for (const c of q.components)
+            if (!fields(c, 'id from to label') || !ref(c.from) || !ref(c.to) || typeof c.label !== 'string' || c.label.length > 120)
+                fail('两引脚元件参数无效');
+        for (const w of q.wires)
+            if (!fields(w, 'id from to color') || !ref(w.from) || !ref(w.to) || !color(w.color))
+                fail('导线参数无效');
+        for (const l of q.labels)
+            if (!fields(l, 'id text x y color size target') || !str(l.text, 160) || !n(l.x, -10000, 10000) || !n(l.y, -10000, 10000) || !n(l.size, .35, 3) || !color(l.color) || (l.target !== undefined && !q.chips.some((c) => c.id === l.target)))
+                fail('标注参数无效');
+        const p = Bread.clone(q);
+        const used = new Set();
+        for (const c of p.chips) {
+            const pins = chipPins(p, c);
+            if (pins.length !== c.pins || pins.some(x => !x.ref))
+                fail('元件引脚没有落在有效孔位：' + c.id);
+            for (const pin of pins) {
+                const k = Bread.refKey(pin.ref);
+                if (used.has(k))
+                    fail('重复占用孔位：' + k);
+                used.add(k);
+            }
+        }
+        for (const c of p.components) {
+            if (!hole(p, c.from) || !hole(p, c.to) || c.from.board !== c.to.board || Bread.refKey(c.from) === Bread.refKey(c.to))
+                fail('两引脚元件端点无效：' + c.id);
+            for (const r of [c.from, c.to]) {
+                const k = Bread.refKey(r);
+                if (used.has(k))
+                    fail('重复占用孔位：' + k);
+                used.add(k);
+            }
+        }
+        for (const w of p.wires) {
+            if (!hole(p, w.from) || !hole(p, w.to) || Bread.refKey(w.from) === Bread.refKey(w.to))
+                fail('导线端点无效：' + w.id);
+            for (const r of [w.from, w.to]) {
+                const k = Bread.refKey(r);
+                if (used.has(k))
+                    fail('重复占用孔位：' + k);
+                used.add(k);
+            }
+        }
+        return p;
+    }
+    Bread.validate = validate;
+})(Bread || (Bread = {}));
+var Bread;
+(function (Bread) {
+    Bread.esc = (v) => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    Bread.xy = (p) => p.map(n => Number(n.toFixed(4))).join(',');
+    Bread.pathD = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + Bread.xy(p)).join(' ');
+    const t = (x, y, s, sz = .43, attrs = '') => `<text x="${x}" y="${y}" font-size="${sz}" text-anchor="middle" dominant-baseline="middle" ${attrs}>${Bread.esc(s)}</text>`;
+    function drawBoard(b, selected = false, interactive = false) {
+        const r = Bread.boardBounds(b), last = 2 * (b.rows - 1) + b.gap;
+        const holeList = Bread.boardHoles(b);
+        let o = `<g data-type="board" data-id="${Bread.esc(b.id)}"><rect x="${r.x + .07}" y="${r.y + .12}" width="${r.w}" height="${r.h}" rx=".48" fill="#a3a6a7" opacity=".16"/><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx=".48" fill="#f5f3ed" stroke="${selected ? '#2563eb' : '#c5c3bb'}" stroke-width="${selected ? .10 : .055}"/>`;
+        const tx = b.x - .72, tw = b.columns + .44;
+        const innerY = b.y - .55;
+        const midY = b.y + b.rows - 1 + .56;
+        const midH = b.gap - 1.12;
+        o += `<rect x="${tx}" y="${innerY}" width="${tw}" height="${b.rows + .1}" rx=".16" fill="#fbfaf6" stroke="#e6e2d9" stroke-width=".035"/><rect x="${tx}" y="${b.y + b.rows - 1 + b.gap - .55}" width="${tw}" height="${b.rows + .1}" rx=".16" fill="#fbfaf6" stroke="#e6e2d9" stroke-width=".035"/><rect x="${tx}" y="${midY}" width="${tw}" height="${midH}" rx=".13" fill="#dedcd4"/><path d="M${tx + .08} ${midY + .16}h${tw - .16}" stroke="#bcbab2" stroke-width=".055"/>`;
+        for (let i = 0; i < b.columns; i++) {
+            if (i === 0 || i === b.columns - 1 || (i + 1) % 5 === 0) {
+                o += t(b.x + i, b.y - .89, String(i + 1), .39, 'fill="#77766d"') + t(b.x + i, b.y + last + .88, String(i + 1), .39, 'fill="#77766d"');
+            }
+        }
+        for (let i = 0; i < 2 * b.rows; i++) {
+            const y = b.y + (i < b.rows ? i : i - 1 + b.gap), s = String.fromCharCode(65 + i);
+            o += t(b.x - .91, y, s, .40, 'fill="#77766d"') + t(b.x + b.columns - .10, y, s, .40, 'fill="#77766d"');
+        }
+        if (b.railHoles) {
+            for (const [pre, y, c] of [['T+', b.y - 3, '#df5253'], ['T-', b.y - 2, '#4c79bc'], ['B+', b.y + last + 2, '#df5253'], ['B-', b.y + last + 3, '#4c79bc']]) {
+                const h = holeList.filter(h => h.id.startsWith(pre));
+                const lineY = y + (pre[1] === '+' ? -.47 : .47);
+                const line = (a, z) => `<path d="M${a} ${lineY}H${z}" stroke="${c}" stroke-width=".085" stroke-linecap="round"/>`;
+                if (b.split && h.length > 1) {
+                    const m = Math.ceil(h.length / 2);
+                    o += line(h[0].p[0] - .35, h[m - 1].p[0] + .22) + line(h[m].p[0] - .22, h[h.length - 1].p[0] + .35);
+                }
+                else
+                    o += line(h[0].p[0] - .35, h[h.length - 1].p[0] + .35);
+                o += t(b.x - .91, y, pre[1], .57, `fill="${c}" font-weight="650"`) + t(b.x + b.columns - .10, y, pre[1], .57, `fill="${c}" font-weight="650"`);
+            }
+        }
+        for (const h of holeList) {
+            const [x, y] = h.p;
+            o += `<g${interactive ? ` data-hole="${Bread.esc(h.id)}" data-board="${Bread.esc(b.id)}"` : ''}><rect x="${x - .18}" y="${y - .18}" width=".36" height=".36" rx=".05" fill="#c6c4ba"/><rect x="${x - .115}" y="${y - .115}" width=".23" height=".23" rx=".035" fill="#74776f"/>${interactive ? `<circle cx="${x}" cy="${y}" r=".40" fill="transparent" class="hole-hit"/>` : ''}</g>`;
+        }
+        return o + '</g>';
+    }
+    Bread.drawBoard = drawBoard;
+    function drawChip(p, c, selected = false, ghost = false, invalid = false) {
+        const a = Bread.hole(p, c.anchor);
+        if (!a)
+            return '';
+        const pins = Bread.pinOffsets(c);
+        let o = `<g data-type="chip" data-id="${Bread.esc(c.id)}" transform="translate(${Bread.xy(a.p)}) rotate(${c.rotation})"${ghost ? ' opacity=".68" pointer-events="none"' : ''}>`;
+        const width = c.kind === 'dip' ? c.pins / 2 : c.pins;
+        const y = c.kind === 'dip' ? .32 : -.39;
+        const height = c.kind === 'dip' ? c.spacing - .64 : .78;
+        for (const pin of pins) {
+            const [x, py] = pin.p;
+            const dy = c.kind === 'dip' ? (py === 0 ? .47 : -.47) : 0;
+            o += `<path d="M${x} ${py}v${dy}" stroke="#9b9da3" stroke-width=".30" stroke-linecap="round"/><rect x="${x - .115}" y="${py - .115}" width=".23" height=".23" rx=".03" fill="#5c6570"/>`;
+        }
+        o += `<rect x="-.44" y="${y}" width="${width - .12}" height="${height}" rx=".15" fill="${invalid ? '#b84444' : '#343b45'}" stroke="${selected ? '#2563eb' : '#202831'}" stroke-width="${selected ? .13 : .07}"/><rect x="-.28" y="${y + .14}" width="${width - .44}" height="${Math.max(.1, height - .28)}" rx=".09" fill="#404854"/>`;
+        if (c.kind === 'dip') {
+            const cy = c.spacing / 2;
+            o += `<path d="M-.44 ${cy - .34}a.34 .34 0 0 1 0 .68" fill="#818995"/><circle cx="-.02" cy="${c.spacing - .63}" r=".10" fill="#c7cdd5"/>`;
+        }
+        for (const pin of pins) {
+            const [x, py] = pin.p;
+            const yy = c.kind === 'dip' ? (py === 0 ? y + .29 : y + height - .28) : -.02;
+            o += t(x, yy, String(pin.number), .27, 'fill="#d4d8df" font-family="monospace" pointer-events="none"');
+        }
+        return o + '</g>';
+    }
+    Bread.drawChip = drawChip;
+    function drawPart(p, c, selected = false, ghost = false) { const g = Bread.partGeometry(p, c), { a, b, mid, angle, width, height, label } = g; return `<g data-type="part" data-id="${Bread.esc(c.id)}"${ghost ? ' opacity=".65" pointer-events="none"' : ''}>${selected ? `<path d="${Bread.pathD([a, b])}" stroke="#93c5fd" stroke-width=".45" opacity=".7"/>` : ''}<path d="${Bread.pathD([a, b])}" stroke="#636971" stroke-width=".15" stroke-linecap="round"/><g transform="translate(${Bread.xy(mid)}) rotate(${angle})"><rect x="${-width / 2}" y="${-height / 2}" width="${width}" height="${height}" rx=".08" fill="#fffdf7" stroke="${selected ? '#2563eb' : '#3b4149'}" stroke-width=".12"/></g>${[a, b].map(q => `<circle cx="${q[0]}" cy="${q[1]}" r=".17" fill="#636971" stroke="#fff" stroke-width=".04"/>`).join('')}${c.label ? t(label[0], label[1], c.label, .55, 'fill="#334155" font-weight="600" paint-order="stroke" stroke="#fbfaf6" stroke-width=".09" stroke-linejoin="round"') : ''}${!ghost ? `<path d="${Bread.pathD([a, b])}" fill="none" stroke="transparent" stroke-width=".44" class="wire-hit"/>` : ''}</g>`; }
+    Bread.drawPart = drawPart;
+    function drawWire(p, w, pts, selected = false, interactive = false) { if (!pts.length)
+        return ''; const d = Bread.pathD(pts); const a = Bread.hole(p, w.from).p, b = Bread.hole(p, w.to).p; return `<g data-type="wire" data-id="${Bread.esc(w.id)}">${selected ? `<path d="${d}" fill="none" stroke="#93c5fd" stroke-width=".36" stroke-linejoin="round" stroke-linecap="round" opacity=".7"/>` : ''}<path d="${d}" fill="none" stroke="#fbfaf6" stroke-width=".19" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${w.color}" stroke-width=".115" stroke-linejoin="round" stroke-linecap="round"/>${interactive ? `<path d="${d}" fill="none" stroke="transparent" stroke-width=".37" stroke-linejoin="round" stroke-linecap="round" class="wire-hit"/>` : ''}${[a, b].map(q => `<circle cx="${q[0]}" cy="${q[1]}" r=".185" fill="${w.color}" stroke="#fff" stroke-width=".045"/>`).join('')}</g>`; }
+    Bread.drawWire = drawWire;
+    function drawLabel(p, l, selected = false) { const q = Bread.labelPosition(p, l); const wide = Math.max(.7, l.text.length * l.size * .56); return `<g data-type="label" data-id="${Bread.esc(l.id)}">${selected ? `<rect x="${q[0] - wide / 2 - .2}" y="${q[1] - l.size * .65}" width="${wide + .4}" height="${l.size * 1.3}" rx=".13" fill="none" stroke="#2563eb" stroke-width=".07" stroke-dasharray=".16 .10"/>` : ''}<text x="${q[0]}" y="${q[1]}" font-size="${l.size}" font-weight="550" fill="${l.color}" text-anchor="middle" dominant-baseline="middle" paint-order="stroke" stroke="${l.color === '#f8fafc' ? 'none' : '#fbfaf6'}" stroke-width=".055" stroke-linejoin="round">${Bread.esc(l.text)}</text></g>`; }
+    Bread.drawLabel = drawLabel;
+    function scene(p, v, lay = Bread.layout(p, v.route)) { const sel = (type, id) => v.selection?.type === type && v.selection.id === id; let out = p.boards.map(b => drawBoard(b, sel('board', b.id), !v.exporting)).join(''); out += p.chips.map(c => drawChip(p, c, sel('chip', c.id))).join(''); for (const w of p.wires) {
+        if (!v.exporting && w.id === v.editingWire)
+            continue;
+        const l = lay.layers.get(w.id) ?? 0;
+        if (v.layer !== null && (v.cumulative ? l > v.layer : l !== v.layer))
+            continue;
+        out += drawWire(p, w, v.offset ? (lay.paths.get(w.id) ?? Bread.wirePoints(p, w, v.route)) : Bread.wirePoints(p, w, v.route), sel('wire', w.id), !v.exporting);
+    } out += p.components.filter(c => v.exporting || c.id !== v.editingPart).map(c => drawPart(p, c, sel('part', c.id))).join(''); out += p.labels.map(l => drawLabel(p, l, sel('label', l.id))).join(''); return out; }
+    Bread.scene = scene;
+    function svgFile(p, v, scale = 36) { const b = Bread.bounds(p), w = Math.ceil(b.w * scale), h = Math.ceil(b.h * scale); return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" font-family="Arial, 'Noto Sans CJK SC', sans-serif" stroke-linecap="round"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="#fff"/>${scene(p, { ...v, selection: null, exporting: true })}</svg>`; }
+    Bread.svgFile = svgFile;
+    function download(data, name) { const a = document.createElement('a'); const url = URL.createObjectURL(data); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 3000); }
+    Bread.download = download;
+    async function pngFile(p, v) { const b = Bread.bounds(p), scale = Math.min(48, 8192 / Math.max(b.w, b.h)); const svg = svgFile(p, v, scale), blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), url = URL.createObjectURL(blob); try {
+        const im = new Image();
+        im.src = url;
+        await im.decode();
+        const c = document.createElement('canvas');
+        c.width = im.naturalWidth;
+        c.height = im.naturalHeight;
+        const ctx = c.getContext('2d');
+        if (!ctx)
+            throw Error('无法创建图片画布');
+        ctx.drawImage(im, 0, 0);
+        return await new Promise((resolve, reject) => c.toBlob(b => b ? resolve(b) : reject(Error('PNG 编码失败')), 'image/png'));
+    }
+    finally {
+        URL.revokeObjectURL(url);
+    } }
+    Bread.pngFile = pngFile;
+    // Uncompressed ZIP, UTF-8 file names; no runtime dependency.
+    async function zipFiles(files) { const enc = new TextEncoder(); const parts = [], central = []; let pos = 0, centralSize = 0; const crc = (a) => { let c = 0xffffffff; for (const byte of a) {
+        c ^= byte;
+        for (let j = 0; j < 8; j++)
+            c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+    } return (c ^ 0xffffffff) >>> 0; }; for (const f of files) {
+        const name = enc.encode(f.name), data = new Uint8Array(await f.data.arrayBuffer()), check = crc(data);
+        const l = new Uint8Array(30 + name.length), v = new DataView(l.buffer);
+        v.setUint32(0, 0x04034b50, true);
+        v.setUint16(4, 20, true);
+        v.setUint16(6, 0x800, true);
+        v.setUint32(14, check, true);
+        v.setUint32(18, data.length, true);
+        v.setUint32(22, data.length, true);
+        v.setUint16(26, name.length, true);
+        l.set(name, 30);
+        parts.push(l, data);
+        const c = new Uint8Array(46 + name.length), d = new DataView(c.buffer);
+        d.setUint32(0, 0x02014b50, true);
+        d.setUint16(4, 20, true);
+        d.setUint16(6, 20, true);
+        d.setUint16(8, 0x800, true);
+        d.setUint32(16, check, true);
+        d.setUint32(20, data.length, true);
+        d.setUint32(24, data.length, true);
+        d.setUint16(28, name.length, true);
+        d.setUint32(42, pos, true);
+        c.set(name, 46);
+        central.push(c);
+        centralSize += c.length;
+        pos += l.length + data.length;
+    } const end = new Uint8Array(22), d = new DataView(end.buffer); d.setUint32(0, 0x06054b50, true); d.setUint16(8, files.length, true); d.setUint16(10, files.length, true); d.setUint32(12, centralSize, true); d.setUint32(16, pos, true); return new Blob([...parts, ...central, end], { type: 'application/zip' }); }
+    Bread.zipFiles = zipFiles;
+})(Bread || (Bread = {}));
+var Bread;
+(function (Bread) {
+    const $ = (id) => document.getElementById(id);
+    const svg = document.getElementById('canvas'), sceneEl = document.getElementById('scene'), overlay = document.getElementById('overlay'), gridBG = document.getElementById('grid-bg');
+    const stage = $('stage'), panel = $('inspector'), panelBody = $('inspector-content');
+    const icons = (name) => `<svg class="inline-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+    const tools = [{ key: 'select', name: '选择', shortcut: 'V', hint: '选择或拖动对象 · 空格拖动平移' }, { key: 'board', name: '面包板', shortcut: 'B', hint: '设置尺寸，点击画布放置面包板' }, { key: 'chip', name: '芯片', shortcut: 'C', hint: '点击有效孔位放置封装 · R 旋转' }, { key: 'part', name: '元件', shortcut: 'P', hint: '点击两个空闲孔位放置两引脚元件' }, { key: 'wire', name: '导线', shortcut: 'W', hint: '点击空闲孔位开始接线' }, { key: 'label', name: '标注', shortcut: 'T', hint: '输入文字，点击画布放置标注' }];
+    const PROJECT_KEY = 'bread.project.v3', PREF_KEY = 'bread.settings.v1';
+    let prefs = { theme: 'light', autoSave: false };
+    let project = Bread.demo(), localOK = true, savedSnapshot = null;
+    try {
+        const raw = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+        prefs.theme = raw.theme === 'dark' ? 'dark' : 'light';
+        prefs.autoSave = raw.autoSave === true;
+        const saved = localStorage.getItem(PROJECT_KEY);
+        if (saved) {
+            project = Bread.validate(JSON.parse(saved));
+            savedSnapshot = JSON.stringify(project);
+        }
+    }
+    catch {
+        localOK = false;
+    }
+    let sideMode = 'properties';
+    let partLabel = '';
+    let tool = 'select', selection = null, camera = { x: 0, y: 0, scale: 24 }, fitScale = 24, view = { offset: true, layer: null, cumulative: false, route: 'straight' }, derived = Bread.layout(project), holeIndex = [], used = Bread.occupied(project);
+    let past = [], future = [], toastTimer = 0, space = false;
+    let boardDraft = Bread.preset(400), chipDraft = { kind: 'dip', pins: 14, spacing: 3, rotation: 0 };
+    let wireColor = Bread.COLORS[0], labelDraft = { text: 'Label', color: '#334155', size: .72 };
+    let draft = null;
+    let lastPointer = null;
+    let drag = null, exportBusy = false;
+    function notify(msg, type = '') { const el = $('toast'); el.textContent = msg; el.className = 'toast ' + type; el.hidden = false; clearTimeout(toastTimer); toastTimer = window.setTimeout(() => el.hidden = true, 3000); }
+    function updateSaveState() { const same = savedSnapshot === JSON.stringify(project); $('save-indicator').textContent = prefs.autoSave ? (localOK ? (same ? '已保存本地' : '待保存') : '本地保存失败') : (same ? '已手动保存' : '自动保存关闭'); $('save-indicator').classList.toggle('saved', same && localOK); }
+    function save(force = false) { if (force || prefs.autoSave) {
+        try {
+            const data = JSON.stringify(project);
+            localStorage.setItem(PROJECT_KEY, data);
+            savedSnapshot = data;
+            localOK = true;
+        }
+        catch {
+            localOK = false;
+            if (force)
+                notify('无法写入浏览器本地存储，请导出 JSON', 'error');
+        }
+    } updateSaveState(); return localOK; }
+    function storePrefs() { try {
+        localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+    }
+    catch {
+        notify('设置无法持久化', 'error');
+    } }
+    function applyTheme() { document.documentElement.dataset.theme = prefs.theme; $('theme-choice').value = prefs.theme; }
+    function refreshModel() { derived = Bread.layout(project, view.route); holeIndex = project.boards.flatMap(b => Bread.boardHoles(b).map(h => ({ ref: { board: b.id, hole: h.id }, hole: h }))); used = Bread.occupied(project); if (view.layer !== null && view.layer >= derived.count)
+        view.layer = null; if (selection && !getSelected())
+        selection = null; }
+    function commit(next, msg) { try {
+        const p = Bread.validate(next);
+        if (JSON.stringify(p) === JSON.stringify(project))
+            return true;
+        past.push(Bread.clone(project));
+        if (past.length > 80)
+            past.shift();
+        future = [];
+        project = p;
+        refreshModel();
+        save();
+        renderAll();
+        if (msg)
+            notify(msg, 'success');
+        return true;
+    }
+    catch (e) {
+        notify(e.message, 'error');
+        return false;
+    } }
+    function update(fn, msg) { const p = Bread.clone(project); fn(p); return commit(p, msg); }
+    function undo() { if (!past.length)
+        return; future.push(Bread.clone(project)); project = past.pop(); selection = null; draft = null; refreshModel(); save(); renderAll(); notify('已撤销'); }
+    function redo() { if (!future.length)
+        return; past.push(Bread.clone(project)); project = future.pop(); selection = null; draft = null; refreshModel(); save(); renderAll(); notify('已重做'); }
+    function getSelected() { if (!selection)
+        return undefined; return (selection.type === 'board' ? project.boards : selection.type === 'chip' ? project.chips : selection.type === 'wire' ? project.wires : selection.type === 'part' ? project.components : project.labels).find(o => o.id === selection.id); }
+    function getTool() { return tools.find(t => t.key === tool); }
+    function setTool(t) { tool = t; draft = null; selection = null; sideMode = 'properties'; panel.classList.remove('hidden'); if (t === 'wire' || t === 'chip' || t === 'part')
+        view.layer = null; renderAll(); }
+    function select(s) { selection = s; sideMode = 'properties'; renderAll(); }
+    function fit() { const b = Bread.bounds(project), w = stage.clientWidth, h = stage.clientHeight; const s = Math.max(.8, Math.min((w - 100) / b.w, (h - 130) / b.h, 40)); camera = { x: b.x + b.w / 2, y: b.y + b.h / 2, scale: s }; fitScale = s; updateCamera(); }
+    function updateCamera() { const w = stage.clientWidth || 1, h = stage.clientHeight || 1; const vw = w / camera.scale, vh = h / camera.scale; const x = camera.x - vw / 2, y = camera.y - vh / 2; svg.setAttribute('viewBox', `${x} ${y} ${vw} ${vh}`); gridBG.setAttribute('x', String(x)); gridBG.setAttribute('y', String(y)); gridBG.setAttribute('width', String(vw)); gridBG.setAttribute('height', String(vh)); $('zoom-value').textContent = Math.round(camera.scale / fitScale * 100) + '%'; }
+    function world(e) { const r = svg.getBoundingClientRect(); return [camera.x + (e.clientX - r.left - r.width / 2) / camera.scale, camera.y + (e.clientY - r.top - r.height / 2) / camera.scale]; }
+    const snap = (p) => [Math.round(p[0]), Math.round(p[1])];
+    function nearest(p, range = .47, bid) { let out, best = range * range; for (const h of holeIndex) {
+        if (bid && h.ref.board !== bid)
+            continue;
+        const d = (h.hole.p[0] - p[0]) ** 2 + (h.hole.p[1] - p[1]) ** 2;
+        if (d <= best) {
+            best = d;
+            out = h;
+        }
+    } return out; }
+    function zoom(f, p) { const n = Math.max(.8, Math.min(140, camera.scale * f)); if (p) {
+        const r = camera.scale / n;
+        camera.x = p[0] + (camera.x - p[0]) * r;
+        camera.y = p[1] + (camera.y - p[1]) * r;
+    } camera.scale = n; updateCamera(); renderOverlay(); }
+    function renderScene(p = project, lay = p === project ? derived : Bread.layout(p, view.route)) { sceneEl.innerHTML = Bread.scene(p, { ...view, selection, editingWire: draft?.kind ? undefined : draft?.replace, editingPart: draft?.kind === 'part' ? draft.replace : undefined }, lay); }
+    function draftColor() { return draft?.kind === 'part' || tool === 'part' ? '#636971' : draft?.replace ? project.wires.find(w => w.id === draft.replace).color : wireColor; }
+    function allowedHole(ref) { return (!used.has(Bread.refKey(ref)) || used.get(Bread.refKey(ref)) === draft?.replace) && (!draft || Bread.refKey(ref) !== Bread.refKey(draft.fixed)) && (!draft || draft.kind !== 'part' || ref.board === draft.fixed.board); }
+    function renderOverlay() {
+        let o = '';
+        if (tool === 'select' && (selection?.type === 'wire' || selection?.type === 'part') && !drag && !draft) {
+            const w = selection.type === 'part' ? project.components.find(w => w.id === selection.id) : project.wires.find(w => w.id === selection.id);
+            if (w)
+                for (const end of ['from', 'to']) {
+                    const [x, y] = Bread.hole(project, w[end]).p;
+                    const r = Math.min(.43, Math.max(.25, 6 / camera.scale));
+                    o += `<g data-endpoint="${end}" pointer-events="all" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#2563eb" stroke-width=".085"/><circle cx="${x}" cy="${y}" r=".105" fill="${'color' in w ? w.color : '#636971'}"/><title>${end === 'from' ? '双击更改起点' : '双击更改终点'}</title></g>`;
+                }
+        }
+        if (drag) {
+            overlay.innerHTML = o;
+            return;
+        }
+        if (tool === 'wire' || tool === 'part' || draft) {
+            const h = lastPointer ? nearest(lastPointer) : undefined;
+            const allowed = h && allowedHole(h.ref);
+            if (h) {
+                const [x, y] = h.hole.p;
+                o += `<circle cx="${x}" cy="${y}" r=".37" fill="${allowed ? '#2563eb' : '#dc2626'}" fill-opacity=".14" stroke="${allowed ? '#2563eb' : '#dc2626'}" stroke-width=".075"/>`;
+            }
+            if (draft) {
+                const fixed = Bread.hole(project, draft.fixed).p, color = draftColor();
+                if (lastPointer) {
+                    const dest = h ? h.hole.p : lastPointer;
+                    const a = draft.end === 'from' ? dest : fixed, b = draft.end === 'from' ? fixed : dest;
+                    const path = view.route === 'orthogonal' && draft.kind !== 'part' ? Bread.orthogonal(a, b) : [a, b];
+                    if (draft.kind === 'part' && h && allowed) {
+                        const c = { id: 'preview', from: draft.end === 'from' ? h.ref : draft.fixed, to: draft.end === 'from' ? draft.fixed : h.ref, label: draft.replace ? project.components.find(c => c.id === draft.replace).label : partLabel };
+                        o += Bread.drawPart(project, c, false, true);
+                    }
+                    else
+                        o += `<path d="${Bread.pathD(path)}" fill="none" stroke="${color}" stroke-width=".135" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray=".32 .17"/>`;
+                }
+                o += `<circle cx="${fixed[0]}" cy="${fixed[1]}" r=".23" fill="${color}" stroke="#fff" stroke-width=".06"/>`;
+            }
+        }
+        else if (lastPointer) {
+            const h = nearest(lastPointer), pt = snap(lastPointer);
+            if (tool === 'chip' && h) {
+                const c = { id: 'ghost', anchor: h.ref, ...chipDraft };
+                o += Bread.drawChip(project, c, false, true, !!Bread.canPlace(project, c));
+            }
+            else if (tool === 'board') {
+                const b = { ...boardDraft, x: pt[0], y: pt[1] }, r = Bread.boardBounds(b);
+                o += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx=".48" fill="#8eb2ff" fill-opacity=".10" stroke="${boardConflict(project, b) ? '#dc2626' : '#4774df'}" stroke-width=".09" stroke-dasharray=".3 .2"/>`;
+            }
+            else if (tool === 'label') {
+                o += `<text x="${pt[0]}" y="${pt[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${labelDraft.size}" fill="${labelDraft.color}" opacity=".60">${Bread.esc(labelDraft.text)}</text>`;
+            }
+        }
+        overlay.innerHTML = o;
+    }
+    function panelSection(title, body, extra = '') { return `<section class="panel-section"><div class="panel-heading"><h2>${title}</h2>${extra}</div>${body}</section>`; }
+    const numField = (id, title, value, min, max, step = 1) => `<div class="form-group"><label for="${id}">${title}</label><input id="${id}" type="number" min="${min}" max="${max}" step="${step}" value="${value}"></div>`;
+    const inputField = (id, title, value, max = 160) => `<div class="form-group"><label for="${id}">${title}</label><input id="${id}" value="${Bread.esc(value)}" maxlength="${max}" spellcheck="false"></div>`;
+    const toggle = (id, title, value) => `<label class="toggle-row">${title}<input id="${id}" class="toggle" type="checkbox" ${value ? 'checked' : ''}></label>`;
+    const btn = (action, text, cls = '', icon = '') => `<button class="button ${cls}" data-action="${action}">${icon ? icons(icon) : ''}${text}</button>`;
+    function colorPicker(color, kind) { return `<div class="color-grid">${Bread.COLORS.map(c => `<button class="swatch ${c === color ? 'active' : ''}" style="--swatch:${c}" title="${c}" data-color="${c}" data-color-kind="${kind}" aria-label="${c}">${c === color ? icons('check') : ''}</button>`).join('')}</div><label class="color-custom"><input type="color" id="${kind}-color-custom" value="${color}"><span>自定义颜色 · ${color.toUpperCase()}</span></label>`; }
+    function boardFields(b, selected = false) { const count = 2 * b.rows * b.columns + 4 * b.railHoles; return `<div class="preset-grid">${[170, 400, 830].map(n => `<button data-preset="${n}" class="preset ${count === n ? 'active' : ''}">${n} 孔<small>${n === 170 ? '迷你' : n === 400 ? '半尺寸' : '全尺寸'}</small></button>`).join('')}</div><div class="form-row">${numField('board-cols', '孔列数', b.columns, 4, 100)}${numField('board-rows', '单侧行数', b.rows, 2, 8)}</div><div class="form-row">${numField('board-gap', '凹槽间距', b.gap, 2, 10)}${numField('board-rails', '单条电源轨孔数', b.railHoles, 0, b.columns)}</div>${toggle('board-split', '电源轨分段', b.split)}<div class="pin-summary" style="margin-top:12px">${count} 孔 · ${b.columns} 列 · ${b.rows * 2} 行<br>间距 2.54 mm · ${b.railHoles ? '4 条电源轨' : '无电源轨'}</div>${selected ? `<div class="panel-actions">${btn('apply-board', '应用参数', 'primary')}${btn('delete', '删除', 'danger', 'trash')}</div>` : `<button class="button primary wide" data-action="add-board">${icons('plus')}添加面包板</button><p class="muted small" style="margin-top:9px">也可点击画布指定位置。</p>`}`; }
+    let selectedBoardEdit = null;
+    function componentFields(c, selected = false) { return `<div class="segmented"><button data-kind="dip" class="${c.kind === 'dip' ? 'active' : ''}">双列 DIP</button><button data-kind="inline" class="${c.kind === 'inline' ? 'active' : ''}">单排</button></div><div class="preset-grid">${(c.kind === 'dip' ? [8, 14, 16] : [2, 3, 6]).map(n => `<button class="preset ${n === c.pins ? 'active' : ''}" data-pins="${n}">${n} 针<small>${c.kind === 'dip' ? 'DIP' : 'SIP'}</small></button>`).join('')}</div><div class="form-row">${numField('chip-pins', '引脚数量', c.pins, c.kind === 'dip' ? 4 : 2, 40, c.kind === 'dip' ? 2 : 1)}${c.kind === 'dip' ? numField('chip-spacing', '排距（网格）', c.spacing, 2, 10) : '<div></div>'}</div><div class="toggle-row"><span>旋转角度</span>${btn('rotate', c.rotation + '°', '', 'rotate')}</div>${selected ? `<div class="panel-actions">${btn('attach-label', '添加标注', '', 'label')}${btn('delete', '删除', 'danger', 'trash')}</div>` : '<div class="pin-summary" style="margin-top:13px">点击任意有效孔位放置。所有引脚必须落在面包板孔位上。</div>'}`; }
+    function layersPanel() { const layerRows = Array.from({ length: derived.count }, (_, i) => `<button class="layer-row ${view.layer === i ? 'active' : ''}" data-layer="${i}"><span class="layer-swatch"></span>Layer ${i + 1}<span class="count">${[...derived.layers.values()].filter(l => l === i).length} 根</span></button>`).join(''); return panelSection('图层与显示', `<div class="field-label">布线显示</div><div class="segmented"><button data-route="straight" class="${view.route === 'straight' ? 'active' : ''}">直线</button><button data-route="orthogonal" class="${view.route === 'orthogonal' ? 'active' : ''}">正交</button></div>${toggle('offset-toggle', '自动错开重叠', view.offset)}<div class="segmented" style="margin-top:12px"><button data-view="single" class="${!view.cumulative ? 'active' : ''}">独立图层</button><button data-view="cumulative" class="${view.cumulative ? 'active' : ''}">逐层累积</button></div><div class="layer-list"><button class="layer-row ${view.layer === null ? 'active' : ''}" data-layer="all">${icons('eye')}全部导线<span class="count">${project.wires.length} 根</span></button>${layerRows || '<p class="empty">暂无导线</p>'}</div><div class="rule-note">${icons('info')}<span>${derived.overlaps ? `${derived.overlaps} 根导线存在共线重叠，已分为 ${derived.count} 层。` : '暂无共线重叠。'} 普通交叉不参与分层。${derived.count > 5 ? ' 重叠较密集，建议独立分层导出。' : ''}</span></div>`, `<span class="subtle">${derived.count} 层</span>`); }
+    function renderPanel() {
+        if (sideMode === 'layers') {
+            panelBody.innerHTML = layersPanel();
+            return;
+        }
+        let html = '';
+        const obj = getSelected();
+        if (tool === 'board')
+            html = panelSection('面包板', boardFields(boardDraft));
+        else if (tool === 'chip')
+            html = panelSection('芯片 / 排针', componentFields(chipDraft));
+        else if (tool === 'part')
+            html = panelSection('两引脚元件', `${inputField('part-label', '标注（可留空）', partLabel, 120)}<div class="part-preview"><svg viewBox="0 0 160 46"><path d="M12 23H148" stroke="currentColor" stroke-width="2"/><rect x="58" y="13" width="44" height="20" rx="2" fill="var(--paper)" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="23" r="3"/><circle cx="148" cy="23" r="3"/></svg></div><div class="pin-summary">${draft ? '已选起点 ' + Bread.esc(draft.fixed.hole) + '，请选择第二个孔位。' : '点击同一面包板上的两个空闲孔位。'}<br>适用于电阻、电容、二极管等抽象元件。</div>${draft ? btn('cancel-draft', '取消', 'wide') : ''}`);
+        else if (tool === 'wire')
+            html = panelSection('绘制导线', `<div class="field-label">导线颜色</div>${colorPicker(wireColor, 'wire')}<div class="pin-summary" style="margin-top:12px">${draft ? `起点 <b>${Bread.esc(draft.fixed.hole)}</b> · 请选择终点` : '选择一个空闲孔位开始接线。'}<br>点击另一个空闲孔位完成接线。路径自动生成，Esc 取消。</div>${draft ? btn('cancel-draft', '取消当前导线', 'wide') : '<p class="muted small">引脚所在孔位不可重复插线；请连接同列的其他空闲孔。</p>'}`);
+        else if (tool === 'label')
+            html = panelSection('文字标注', `${inputField('label-text', '内容', labelDraft.text)}${numField('label-size', '字号（网格单位）', labelDraft.size, .35, 3, .05)}<div class="field-label">颜色</div>${colorPicker(labelDraft.color, 'label')}<p class="muted small" style="margin-top:12px">点击画布放置文字；选择工具可移动标注。</p>`);
+        else if (selection?.type === 'board' && obj) {
+            const b = obj;
+            if (!selectedBoardEdit || selectedBoardEdit.id !== b.id)
+                selectedBoardEdit = Bread.clone(b);
+            html = panelSection('面包板参数', boardFields(selectedBoardEdit, true), '<span class="subtle">已选中</span>');
+        }
+        else if (selection?.type === 'chip' && obj) {
+            const c = obj;
+            html = panelSection('芯片 / 排针', `<div class="pin-summary">${c.kind === 'dip' ? '双列直插' : '单排'} · ${c.pins} 引脚<br>锚点 ${Bread.esc(c.anchor.hole)} · ${c.rotation}°</div>${componentFields(c, true)}`, `<span class="subtle">已选中</span>`);
+        }
+        else if (selection?.type === 'part' && obj) {
+            const c = obj;
+            html = panelSection('元件属性', `<div class="endpoint-list"><div class="endpoint"><span>引脚 1</span><code>${Bread.esc(c.from.hole)}</code></div><div class="endpoint"><span>引脚 2</span><code>${Bread.esc(c.to.hole)}</code></div></div>${inputField('selected-part-label', '标注（可留空）', c.label, 120)}<div class="pin-summary">双击任意端点重新选孔。标注随元件移动。</div><div class="panel-actions">${draft ? btn('cancel-draft', '取消修改', 'wide') : btn('delete', '删除', 'danger', 'trash')}</div>`);
+        }
+        else if (selection?.type === 'wire' && obj) {
+            const w = obj;
+            html = panelSection('导线属性', `<div class="endpoint-list"><div class="endpoint"><span>起点</span><code>${Bread.esc(w.from.hole)}</code></div><div class="endpoint"><span>终点</span><code>${Bread.esc(w.to.hole)}</code></div></div><div class="field-label">颜色</div>${colorPicker(w.color, 'wire-selected')}<div class="pin-summary">Layer ${(derived.layers.get(w.id) ?? 0) + 1}<br>${draft?.replace === w.id ? '正在更改' + (draft.end === 'from' ? '起点' : '终点') + '，点击新孔位确认。' : '双击画布中的任意端点，重新选择孔位。'}</div><div class="panel-actions">${draft ? btn('cancel-draft', '取消修改', 'wide') : btn('delete', '删除', 'danger', 'trash')}</div>`, `<span class="subtle">已选中</span>`);
+        }
+        else if (selection?.type === 'label' && obj) {
+            const l = obj;
+            html = panelSection('文字标注', `${inputField('selected-label-text', '内容', l.text)}${numField('selected-label-size', '字号（网格单位）', l.size, .35, 3, .05)}<div class="field-label">颜色</div>${colorPicker(l.color, 'label-selected')}${l.target ? '<p class="muted small">此标注关联元件，随元件移动。</p>' : ''}<div class="panel-actions">${btn('delete', '删除', 'danger', 'trash')}</div>`);
+        }
+        else
+            html = `<section class="panel-section"><div class="panel-kicker">WORKSPACE</div><h2 class="intro-title">接线工作台</h2><p class="muted">以孔位和几何路径为核心。<br>不用仿真，只需把线画清楚。</p><div class="stats"><div class="stat"><span>面包板</span><b>${project.boards.length}</b></div><div class="stat"><span>芯片</span><b>${project.chips.length}</b></div><div class="stat"><span>元件</span><b>${project.components.length}</b></div><div class="stat"><span>导线</span><b>${project.wires.length}</b></div><div class="stat"><span>标注</span><b>${project.labels.length}</b></div></div></section>`;
+        panelBody.innerHTML = html;
+    }
+    function renderAll() { $('layers-btn').classList.toggle('active', sideMode === 'layers'); $('layers-btn').setAttribute('aria-pressed', String(sideMode === 'layers')); $('side-title').textContent = sideMode === 'layers' ? '图层与显示' : '工具属性'; if (selection?.type !== 'board')
+        selectedBoardEdit = null; const t = getTool(); $('tools').innerHTML = tools.map(t => `<button class="tool ${t.key === tool && sideMode === 'properties' ? 'active' : ''}" data-tool="${t.key}" title="${t.name} (${t.shortcut})" aria-label="${t.name}" aria-pressed="${t.key === tool}">${icons(t.key)}<span>${t.name}</span></button>`).join(''); stage.dataset.tool = tool; $('mode-icon').innerHTML = icons(tool); $('mode-name').textContent = t.name; $('mode-hint').textContent = draft ? (draft.replace ? '更改' + (draft.end === 'from' ? '起点' : '终点') + ' · 点击新孔位 · Esc 取消' : (draft.kind === 'part' ? '点击第二个孔位放置元件 · Esc 取消' : '点击终点完成接线 · Esc 取消')) : (selection?.type === 'wire' || selection?.type === 'part') ? '双击任意端点重新选孔' : t.hint; $('view-chip').innerHTML = icons('layers') + `${view.layer === null ? '全部图层' : (view.cumulative ? '累积至 ' : '') + 'Layer ' + (view.layer + 1)} · ${view.offset ? '重叠避让' : '原始路径'}`; $('project-name').value = project.name; $('undo').disabled = !past.length; $('redo').disabled = !future.length; $('status-text').textContent = draft ? (draft.replace ? '正在更改端点' : draft.kind === 'part' ? '正在放置元件' : '正在绘制导线') : '就绪'; $('object-count').textContent = `${project.boards.length} 面包板 · ${project.chips.length} 芯片 · ${project.components.length} 元件 · ${project.wires.length} 导线 · ${project.labels.length} 标注`; $('canvas-note').textContent = project.wires.length && derived.overlaps ? '重叠避让仅影响显示，JSON 保存导线端点。' : ''; renderScene(); renderOverlay(); renderPanel(); updateCamera(); }
+    function boardConflict(p, b) { const r = Bread.boardBounds(b); return p.boards.some(x => { if (x.id === b.id)
+        return false; const q = Bread.boardBounds(x); return r.x < q.x + q.w && r.x + r.w > q.x && r.y < q.y + q.h && r.y + r.h > q.y; }); }
+    function addBoardAt(p) { if (tool === 'board' && $('board-cols'))
+        boardInput(boardDraft); const b = { ...boardDraft, id: Bread.id('b') }; if (!p) {
+        const right = project.boards.length ? Math.max(...project.boards.map(x => { const r = Bread.boardBounds(x); return r.x + r.w; })) : 0;
+        p = [Math.ceil(right + 3), 0];
+        if (!project.boards.length)
+            p = [0, 0];
+    } b.x = p[0]; b.y = p[1]; if (boardConflict(project, b)) {
+        notify('面包板不能相互覆盖', 'error');
+        return;
+    } const next = Bread.clone(project); next.boards.push(b); selection = { type: 'board', id: b.id }; tool = 'select'; if (commit(next, '已添加面包板'))
+        fit(); }
+    function boardInput(b) { const val = (id, min, max) => Math.max(min, Math.min(max, Math.round(Number(($(id)).value) || min))); b.columns = val('board-cols', 4, 100); b.rows = val('board-rows', 2, 8); b.gap = val('board-gap', 2, 10); b.railHoles = val('board-rails', 0, b.columns); b.split = $('board-split').checked; }
+    function placeChip(h) { const c = { id: Bread.id('c'), anchor: h.ref, ...chipDraft }; const error = Bread.canPlace(project, c); if (error) {
+        notify(error, 'error');
+        return;
+    } const next = Bread.clone(project); next.chips.push(c); commit(next, '已放置芯片'); }
+    function wireClick(pt) {
+        const h = nearest(pt);
+        if (!h) {
+            notify('请选择有效孔位');
+            return;
+        }
+        if (!allowedHole(h.ref)) {
+            notify(draft?.kind === 'part' && h.ref.board !== draft.fixed.board ? '请选择同一块面包板的孔位' : draft && Bread.refKey(h.ref) === Bread.refKey(draft.fixed) ? '导线起点与终点不能相同' : '此孔位已占用，请选择其他空闲孔', 'error');
+            return;
+        }
+        if (!draft) {
+            draft = { fixed: h.ref, ...(tool === 'part' ? { kind: 'part' } : {}) };
+            renderAll();
+            return;
+        }
+        const old = draft, next = Bread.clone(project);
+        if (old.kind === 'part') {
+            if (old.replace)
+                next.components.find(c => c.id === old.replace)[old.end] = h.ref;
+            else
+                next.components.push({ id: Bread.id('part'), from: old.fixed, to: h.ref, label: partLabel.trim() });
+        }
+        else if (old.replace) {
+            const w = next.wires.find(w => w.id === old.replace);
+            w[old.end] = h.ref;
+        }
+        else
+            next.wires.push({ id: Bread.id('w'), from: old.fixed, to: h.ref, color: wireColor });
+        draft = null;
+        if (!commit(next, old.replace ? '已更新端点' : old.kind === 'part' ? '已放置元件' : '已完成接线'))
+            draft = old;
+        renderAll();
+    }
+    function reattach(end) { const isPart = selection?.type === 'part'; const w = (isPart ? project.components : project.wires).find(w => w.id === selection?.id); if (!w || draft)
+        return; draft = { fixed: w[end === 'from' ? 'to' : 'from'], replace: w.id, end, ...(isPart ? { kind: 'part' } : {}) }; view.layer = null; lastPointer = Bread.hole(project, w[end]).p; renderAll(); }
+    function deleteSelected() { if (draft) {
+        draft = null;
+        renderAll();
+        return;
+    } if (!selection)
+        return; const s = selection; selection = null; const next = Bread.clone(project); if (s.type === 'board') {
+        const cids = new Set(next.chips.filter(c => c.anchor.board === s.id).map(c => c.id));
+        next.boards = next.boards.filter(b => b.id !== s.id);
+        next.chips = next.chips.filter(c => !cids.has(c.id));
+        next.wires = next.wires.filter(w => w.from.board !== s.id && w.to.board !== s.id);
+        next.components = next.components.filter(c => c.from.board !== s.id && c.to.board !== s.id);
+        next.labels = next.labels.filter(l => !l.target || !cids.has(l.target));
+    }
+    else if (s.type === 'chip') {
+        next.chips = next.chips.filter(c => c.id !== s.id);
+        next.labels = next.labels.filter(l => l.target !== s.id);
+    }
+    else if (s.type === 'part')
+        next.components = next.components.filter(c => c.id !== s.id);
+    else if (s.type === 'wire')
+        next.wires = next.wires.filter(w => w.id !== s.id);
+    else
+        next.labels = next.labels.filter(l => l.id !== s.id); commit(next, '已删除对象'); }
+    function editChip(patch) { if (selection?.type === 'chip') {
+        const c = project.chips.find(c => c.id === selection.id);
+        const next = Bread.clone(project);
+        const n = next.chips.find(x => x.id === c.id);
+        Object.assign(n, patch);
+        const error = Bread.canPlace(next, n);
+        if (error) {
+            notify(error, 'error');
+            renderPanel();
+            return;
+        }
+        commit(next);
+    }
+    else {
+        Object.assign(chipDraft, patch);
+        renderPanel();
+        renderOverlay();
+    } }
+    function rotateSelected() { if (selection?.type === 'chip') {
+        const c = project.chips.find(c => c.id === selection.id);
+        editChip({ rotation: (c.rotation + 90) % 360 });
+    }
+    else if (tool === 'chip')
+        editChip({ rotation: (chipDraft.rotation + 90) % 360 }); }
+    function addLabel(pt) { const text = labelDraft.text.trim(); if (!text) {
+        notify('请输入标注文字', 'error');
+        return;
+    } const l = { id: Bread.id('l'), text, x: pt[0], y: pt[1], size: labelDraft.size, color: labelDraft.color }; update(p => p.labels.push(l), '已添加标注'); }
+    function colorChange(kind, color) { if (kind === 'wire') {
+        wireColor = color;
+        renderPanel();
+        renderOverlay();
+    }
+    else if (kind === 'label') {
+        labelDraft.color = color;
+        renderPanel();
+        renderOverlay();
+    }
+    else if (kind === 'wire-selected' && selection) {
+        update(p => p.wires.find(w => w.id === selection.id).color = color);
+    }
+    else if (kind === 'label-selected' && selection) {
+        update(p => p.labels.find(l => l.id === selection.id).color = color);
+    } }
+    function handlePanelClick(e) { const b = e.target.closest('button'); if (!b)
+        return; const d = b.dataset; if (d.route) {
+        view.route = d.route;
+        view.layer = null;
+        refreshModel();
+        renderAll();
+        return;
+    } if (d.layer !== undefined) {
+        draft = null;
+        view.layer = d.layer === 'all' ? null : Number(d.layer);
+        if (selection?.type === 'wire' && view.layer !== null) {
+            const l = derived.layers.get(selection.id);
+            if (l !== undefined && !(view.cumulative ? l <= view.layer : l === view.layer))
+                selection = null;
+        }
+        renderAll();
+        return;
+    } if (d.view) {
+        view.cumulative = d.view === 'cumulative';
+        renderAll();
+        return;
+    } if (d.color && d.colorKind) {
+        colorChange(d.colorKind, d.color);
+        return;
+    } if (d.preset) {
+        const pre = Bread.preset(Number(d.preset));
+        if (selection?.type === 'board' && selectedBoardEdit) {
+            Object.assign(selectedBoardEdit, { columns: pre.columns, rows: pre.rows, gap: pre.gap, railHoles: pre.railHoles, split: pre.split });
+        }
+        else
+            boardDraft = pre;
+        renderPanel();
+        renderOverlay();
+        return;
+    } if (d.kind) {
+        editChip({ kind: d.kind, pins: d.kind === 'dip' ? 14 : 2 });
+        return;
+    } if (d.pins) {
+        editChip({ pins: Number(d.pins) });
+        return;
+    } switch (d.action) {
+        case 'add-board':
+            addBoardAt();
+            break;
+        case 'apply-board': {
+            if (!selectedBoardEdit)
+                return;
+            boardInput(selectedBoardEdit);
+            const next = Bread.clone(project);
+            const i = next.boards.findIndex(b => b.id === selectedBoardEdit.id);
+            next.boards[i] = Bread.clone(selectedBoardEdit);
+            if (boardConflict(next, next.boards[i])) {
+                notify('修改后面包板发生重叠', 'error');
+                return;
+            }
+            if (commit(next, '已更新面包板')) {
+                selectedBoardEdit = null;
+                renderPanel();
+            }
+            break;
+        }
+        case 'rotate':
+            rotateSelected();
+            break;
+        case 'delete':
+            deleteSelected();
+            break;
+        case 'cancel-draft':
+            draft = null;
+            renderAll();
+            break;
+        case 'attach-label': {
+            const c = project.chips.find(c => c.id === selection?.id);
+            if (!c)
+                return;
+            const l = { id: Bread.id('l'), target: c.id, text: 'Label', x: (c.kind === 'dip' ? c.pins / 2 - 1 : c.pins - 1) / 2, y: c.kind === 'dip' ? c.spacing / 2 : -.85, color: c.kind === 'dip' ? '#f8fafc' : '#334155', size: .65 };
+            selection = { type: 'label', id: l.id };
+            update(p => p.labels.push(l));
+            break;
+        }
+    } }
+    function handlePanelChange(e) { const input = e.target; const k = input.id; if (k === 'part-label') {
+        partLabel = input.value;
+        renderOverlay();
+        return;
+    } if (k === 'selected-part-label' && selection?.type === 'part') {
+        update(p => p.components.find(c => c.id === selection.id).label = input.value.trim());
+        return;
+    } if (k === 'offset-toggle') {
+        view.offset = input.checked;
+        renderAll();
+        return;
+    } if (k.startsWith('board-')) {
+        const b = selection?.type === 'board' ? selectedBoardEdit : boardDraft;
+        if (b) {
+            boardInput(b);
+            const summary = panelBody.querySelector('.pin-summary');
+            if (summary)
+                summary.innerHTML = `${2 * b.rows * b.columns + 4 * b.railHoles} 孔 · ${b.columns} 列 · ${b.rows * 2} 行<br>间距 2.54 mm · ${b.railHoles ? '4 条电源轨' : '无电源轨'}`;
+            renderOverlay();
+        }
+        return;
+    } if (k === 'chip-pins' || k === 'chip-spacing') {
+        const c = selection?.type === 'chip' ? project.chips.find(c => c.id === selection.id) : chipDraft;
+        let n = Math.round(Number(input.value) || 2);
+        if (k === 'chip-pins') {
+            n = Math.max(c.kind === 'dip' ? 4 : 2, Math.min(40, n));
+            if (c.kind === 'dip' && n % 2)
+                n++;
+            editChip({ pins: n });
+        }
+        else
+            editChip({ spacing: Math.max(2, Math.min(10, n)) });
+        return;
+    } if (k.endsWith('-color-custom')) {
+        colorChange(k.replace('-color-custom', ''), input.value);
+        return;
+    } if (k === 'label-text') {
+        labelDraft.text = input.value;
+        renderOverlay();
+        return;
+    } if (k === 'label-size') {
+        labelDraft.size = Math.max(.35, Math.min(3, Number(input.value) || .72));
+        renderOverlay();
+        return;
+    } if (k.startsWith('selected-label-') && selection) {
+        const l = project.labels.find(l => l.id === selection.id);
+        if (k === 'selected-label-text') {
+            const text = input.value.trim();
+            if (!text) {
+                notify('标注不能为空', 'error');
+                renderPanel();
+                return;
+            }
+            update(p => p.labels.find(x => x.id === l.id).text = text);
+        }
+        else if (k === 'selected-label-size')
+            update(p => p.labels.find(x => x.id === l.id).size = Math.max(.35, Math.min(3, Number(input.value) || .72)));
+    } }
+    function pickWire(pt) { let best = Infinity, found; for (const w of project.wires) {
+        const l = derived.layers.get(w.id) ?? 0;
+        if (view.layer !== null && !(view.cumulative ? l <= view.layer : l === view.layer))
+            continue;
+        const pts = view.offset ? derived.paths.get(w.id) ?? Bread.wirePoints(project, w, view.route) : Bread.wirePoints(project, w, view.route);
+        for (let i = 0; i < pts.length - 1; i++) {
+            const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = dx * dx + dy * dy;
+            const u = len ? Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / len)) : 0;
+            const d = (pt[0] - a[0] - u * dx) ** 2 + (pt[1] - a[1] - u * dy) ** 2;
+            if (d <= best) {
+                best = d;
+                found = w.id;
+            }
+        }
+    } return found; }
+    function candidateMove(d, p) { const next = Bread.clone(d.before), s = d.selection, dx = Math.round(p[0] - d.start[0]), dy = Math.round(p[1] - d.start[1]); if (!dx && !dy)
+        return next; if (s.type === 'board') {
+        const b = next.boards.find(b => b.id === s.id);
+        b.x += dx;
+        b.y += dy;
+        if (boardConflict(next, b))
+            return null;
+    }
+    else if (s.type === 'chip') {
+        const c = next.chips.find(c => c.id === s.id);
+        const a = Bread.hole(d.before, c.anchor);
+        const h = nearest([a.p[0] + dx, a.p[1] + dy], .49);
+        if (!h)
+            return null;
+        c.anchor = h.ref;
+        if (Bread.canPlace(next, c))
+            return null;
+    }
+    else if (s.type === 'part') {
+        const c = next.components.find(c => c.id === s.id);
+        const a = Bread.hole(d.before, c.from), b = Bread.hole(d.before, c.to);
+        const h1 = nearest([a.p[0] + dx, a.p[1] + dy], .49), h2 = nearest([b.p[0] + dx, b.p[1] + dy], .49);
+        if (!h1 || !h2)
+            return null;
+        c.from = h1.ref;
+        c.to = h2.ref;
+        if (Bread.partError(next, c))
+            return null;
+    }
+    else if (s.type === 'label') {
+        const l = next.labels.find(l => l.id === s.id);
+        const c = l.target ? next.chips.find(c => c.id === l.target) : undefined;
+        const delta = c ? Bread.rotate([dx, dy], (360 - c.rotation) % 360) : [dx, dy];
+        l.x += delta[0];
+        l.y += delta[1];
+    } return next; }
+    svg.addEventListener('pointerdown', e => {
+        if (e.button === 1 || space || e.button === 2) {
+            e.preventDefault();
+            drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, cam: { ...camera } };
+            svg.setPointerCapture(e.pointerId);
+            stage.classList.add('panning');
+            return;
+        }
+        if (e.button !== 0)
+            return;
+        const p = world(e);
+        lastPointer = p;
+        if (tool === 'wire' || tool === 'part' || draft) {
+            wireClick(p);
+            return;
+        }
+        if (tool === 'chip') {
+            const h = nearest(p);
+            if (h)
+                placeChip(h);
+            else
+                notify('请选择一个有效孔位');
+            return;
+        }
+        if (tool === 'board') {
+            addBoardAt(snap(p));
+            return;
+        }
+        if (tool === 'label') {
+            addLabel(snap(p));
+            return;
+        }
+        const target = e.target;
+        if (target.closest('[data-endpoint]'))
+            return;
+        const obj = target.closest('[data-type][data-id]');
+        if (!obj) {
+            select(null);
+            return;
+        }
+        const type = obj.getAttribute('data-type');
+        let id = obj.getAttribute('data-id');
+        if (type === 'wire')
+            id = pickWire(p) ?? id;
+        if (selection?.type !== type || selection?.id !== id)
+            select({ type, id });
+        if (type !== 'wire') {
+            drag = { kind: 'object', selection: { type, id }, start: p, before: Bread.clone(project), candidate: null, changed: false };
+            svg.setPointerCapture(e.pointerId);
+        }
+    });
+    svg.addEventListener('pointermove', e => { const p = world(e); lastPointer = p; $('pointer-pos').textContent = `X ${p[0].toFixed(1)} · Y ${p[1].toFixed(1)}`; if (drag) {
+        if (drag.kind === 'pan') {
+            camera.x = drag.cam.x - (e.clientX - drag.sx) / camera.scale;
+            camera.y = drag.cam.y - (e.clientY - drag.sy) / camera.scale;
+            updateCamera();
+            return;
+        }
+        const d = drag;
+        d.changed = d.changed || Math.abs(p[0] - d.start[0]) > .35 || Math.abs(p[1] - d.start[1]) > .35;
+        d.candidate = candidateMove(d, p);
+        if (d.candidate) {
+            renderScene(d.candidate);
+            stage.style.cursor = 'grabbing';
+        }
+        else {
+            renderScene();
+            stage.style.cursor = 'not-allowed';
+        }
+        renderOverlay();
+        return;
+    } if (tool !== 'select' || draft)
+        renderOverlay(); });
+    svg.addEventListener('dblclick', e => { if (tool !== 'select' || draft || (selection?.type !== 'wire' && selection?.type !== 'part'))
+        return; const handle = e.target.closest('[data-endpoint]'); if (handle) {
+        e.preventDefault();
+        reattach(handle.getAttribute('data-endpoint'));
+    } });
+    const endDrag = (e, cancel = false) => { if (!drag)
+        return; const d = drag; drag = null; stage.classList.remove('panning'); stage.style.cursor = ''; if (svg.hasPointerCapture(e.pointerId))
+        svg.releasePointerCapture(e.pointerId); if (d.kind !== 'pan' && d.changed && !cancel) {
+        if (d.candidate) {
+            if (selection?.type === 'board')
+                selectedBoardEdit = null;
+            commit(d.candidate);
+        }
+        else
+            notify('目标位置不可用', 'error');
+    } renderScene(); renderOverlay(); };
+    svg.addEventListener('pointerup', e => endDrag(e));
+    svg.addEventListener('pointercancel', e => endDrag(e, true));
+    svg.addEventListener('pointerleave', () => { if (!drag) {
+        lastPointer = null;
+        if (tool !== 'select' || draft)
+            renderOverlay();
+    } });
+    svg.addEventListener('contextmenu', e => e.preventDefault());
+    svg.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015), world(e)); }, { passive: false });
+    $('tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b)
+        setTool(b.dataset.tool); });
+    panelBody.addEventListener('click', handlePanelClick);
+    panelBody.addEventListener('change', handlePanelChange);
+    panelBody.addEventListener('input', e => { const input = e.target; if (input.id === 'part-label') {
+        partLabel = input.value;
+        renderOverlay();
+    }
+    else if (input.id === 'label-text') {
+        labelDraft.text = input.value;
+        renderOverlay();
+    }
+    else if (input.id === 'label-size') {
+        const n = Number(input.value);
+        if (Number.isFinite(n) && n >= .35 && n <= 3) {
+            labelDraft.size = n;
+            renderOverlay();
+        }
+    } });
+    $('new-project').onclick = () => { draft = null; selection = null; tool = 'select'; sideMode = 'properties'; view.layer = null; commit(Bread.blank(), '已新建工程'); fit(); };
+    $('load-demo').onclick = () => { draft = null; selection = null; tool = 'select'; sideMode = 'properties'; view.layer = null; view.offset = true; commit(Bread.demo(), '已载入示例'); fit(); };
+    $('undo').onclick = undo;
+    $('redo').onclick = redo;
+    $('zoom-in').onclick = () => zoom(1.2);
+    $('zoom-out').onclick = () => zoom(1 / 1.2);
+    $('fit').onclick = fit;
+    $('zoom-value').onclick = fit;
+    $('side-close').onclick = () => { panel.classList.add('hidden'); requestAnimationFrame(updateCamera); };
+    $('layers-btn').onclick = () => { draft = null; tool = 'select'; sideMode = sideMode === 'layers' && !panel.classList.contains('hidden') ? 'properties' : 'layers'; panel.classList.remove('hidden'); renderAll(); };
+    $('panel-toggle').onclick = () => { panel.classList.toggle('hidden'); requestAnimationFrame(updateCamera); };
+    $('project-name').addEventListener('change', e => { const n = e.target.value.trim() || '未命名工程'; update(p => p.name = n); });
+    const dialog = $('help-dialog');
+    $('help-btn').onclick = () => dialog.showModal();
+    $('help-close').onclick = $('help-ok').onclick = () => dialog.close();
+    $('theme-choice').onchange = e => { prefs.theme = e.target.value === 'dark' ? 'dark' : 'light'; applyTheme(); storePrefs(); };
+    $('autosave-toggle').checked = prefs.autoSave;
+    $('autosave-toggle').onchange = e => { prefs.autoSave = e.target.checked; storePrefs(); save(); };
+    $('save-now').onclick = () => { if (save(true)) {
+        dialog.close();
+        notify('已手动保存本地', 'success');
+    } };
+    $('restore-draft').onclick = () => { try {
+        const raw = localStorage.getItem(PROJECT_KEY);
+        if (!raw) {
+            dialog.close();
+            notify('没有可恢复的本地草稿');
+            return;
+        }
+        const p = Bread.validate(JSON.parse(raw));
+        savedSnapshot = JSON.stringify(p);
+        draft = null;
+        selection = null;
+        tool = 'select';
+        sideMode = 'properties';
+        view.layer = null;
+        commit(p, '已恢复本地草稿');
+        updateSaveState();
+        fit();
+        dialog.close();
+    }
+    catch (e) {
+        dialog.close();
+        notify('恢复失败：' + e.message, 'error');
+    } };
+    document.querySelectorAll('[data-help-tab]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-help-tab]').forEach(x => x.classList.toggle('active', x === b)); document.querySelectorAll('[data-help-page]').forEach(x => x.hidden = x.dataset.helpPage !== b.dataset.helpTab); });
+    applyTheme();
+    $('import-btn').onclick = () => $('file-input').click();
+    $('file-input').addEventListener('change', async (e) => { const input = e.target; const file = input.files?.[0]; input.value = ''; if (!file)
+        return; try {
+        if (file.size > 4 * 1024 * 1024)
+            throw Error('工程文件超过 4 MB');
+        const raw = JSON.parse(await file.text()), p = Bread.validate(raw);
+        selection = null;
+        draft = null;
+        tool = 'select';
+        sideMode = 'properties';
+        view.layer = null;
+        commit(p, 'JSON 导入成功');
+        fit();
+    }
+    catch (e) {
+        notify('导入失败：' + e.message, 'error');
+    } });
+    const menu = $('export-menu');
+    function closeMenu() { menu.hidden = true; $('export-btn').setAttribute('aria-expanded', 'false'); }
+    $('export-btn').onclick = () => { menu.hidden = !menu.hidden; $('export-btn').setAttribute('aria-expanded', String(!menu.hidden)); };
+    document.addEventListener('click', e => { if (!e.target.closest('.export-wrap'))
+        closeMenu(); });
+    menu.addEventListener('click', async (e) => { const b = e.target.closest('[data-export]'); if (!b || exportBusy)
+        return; closeMenu(); const type = b.dataset.export, name = project.name.replace(/[\\/:*?"<>|]/g, '_') || 'bread'; const p = Bread.clone(project), v = { ...view, selection: null, exporting: true }; exportBusy = true; try {
+        if (type === 'json')
+            Bread.download(new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }), name + '.json');
+        else if (type === 'svg')
+            Bread.download(new Blob([Bread.svgFile(p, v)], { type: 'image/svg+xml;charset=utf-8' }), name + '.svg');
+        else if (type === 'png')
+            Bread.download(await Bread.pngFile(p, v), name + '.png');
+        else {
+            const count = Bread.layout(p, v.route).count;
+            if (!count)
+                throw Error('暂无可分层导出的导线');
+            if (count > 30)
+                throw Error('图层超过 30 层，请减少重叠后导出');
+            const files = [];
+            for (let i = 0; i < count; i++) {
+                files.push({ name: `${type === 'steps' ? 'step' : 'layer'}-${String(i + 1).padStart(2, '0')}.png`, data: await Bread.pngFile(p, { ...v, offset: type === 'steps', layer: i, cumulative: type === 'steps' }) });
+            }
+            Bread.download(await Bread.zipFiles(files), name + (type === 'steps' ? '-steps.zip' : '-layers.zip'));
+        }
+        notify('导出已生成', 'success');
+    }
+    catch (e) {
+        notify('导出失败：' + e.message, 'error');
+    }
+    finally {
+        exportBusy = false;
+    } });
+    document.addEventListener('keydown', e => { const target = e.target; if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable || dialog.open)
+        return; const key = e.key.toLowerCase(); if (key === ' ') {
+        e.preventDefault();
+        space = true;
+    } if ((e.ctrlKey || e.metaKey) && key === 'z') {
+        e.preventDefault();
+        e.shiftKey ? redo() : undo();
+        return;
+    } if ((e.ctrlKey || e.metaKey) && key === 'y') {
+        e.preventDefault();
+        redo();
+        return;
+    } if (e.ctrlKey || e.metaKey || e.altKey)
+        return; const t = tools.find(t => t.shortcut.toLowerCase() === key); if (t) {
+        setTool(t.key);
+        return;
+    } if (key === 'escape') {
+        closeMenu();
+        if (draft) {
+            draft = null;
+            renderAll();
+        }
+        else
+            setTool('select');
+    } if (key === 'backspace' && draft) {
+        e.preventDefault();
+        draft = null;
+        renderAll();
+    }
+    else if (key === 'delete') {
+        e.preventDefault();
+        deleteSelected();
+    } if (key === 'r')
+        rotateSelected(); if (key === 'f')
+        fit(); if (key === '+' || key === '=')
+        zoom(1.2); if (key === '-')
+        zoom(1 / 1.2); });
+    document.addEventListener('keyup', e => { if (e.key === ' ')
+        space = false; });
+    window.addEventListener('blur', () => { space = false; });
+    new ResizeObserver(() => updateCamera()).observe(stage);
+    if (window.innerWidth <= 760)
+        panel.classList.add('hidden');
+    refreshModel();
+    renderAll();
+    fit();
+    save();
+})(Bread || (Bread = {}));
+</script></body></html>

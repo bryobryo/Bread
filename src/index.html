@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Bread · 面包板</title><style>/*__CSS__*/</style></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><defs>
+<symbol id="i-select" viewBox="0 0 24 24"><path d="M5 3l14 11-7 1.5-3 6z"/></symbol>
+<symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M4 12h16M7 8h.01M12 8h.01M17 8h.01M7 16h.01M12 16h.01M17 16h.01" stroke-width="2.4"/></symbol>
+<symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="14" rx="2"/><path d="M3 8h3m-3 4h3m-3 4h3m12-8h3m-3 4h3m-3 4h3M10 5v2h4V5"/></symbol>
+<symbol id="i-part" viewBox="0 0 24 24"><path d="M2 12h5m10 0h5"/><rect x="7" y="8" width="10" height="8" rx="1"/><circle cx="2" cy="12" r=".8"/><circle cx="22" cy="12" r=".8"/></symbol>
+<symbol id="i-wire" viewBox="0 0 24 24"><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/><path d="M4 17V9h16V7"/></symbol>
+<symbol id="i-label" viewBox="0 0 24 24"><path d="M4 6V4h16v2M12 4v16m-4 0h8"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5l-5 5 5 5M3 10h11a6 6 0 0 1 0 12" transform="translate(0 -2)"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 5l5 5-5 5m5-5H10a6 6 0 0 0 0 12" transform="translate(0 -2)"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 7m-3-7V5m0 7h7"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+<symbol id="i-new" viewBox="0 0 24 24"><path d="M13 3H5v18h14V9zm0 0v6h6M9 14h6m-3-3v6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+</defs></svg>
+<header class="topbar">
+  <div class="history-actions"><button id="undo" class="icon-button" title="撤销 Ctrl+Z" aria-label="撤销"><svg><use href="#i-undo"/></svg></button><button id="redo" class="icon-button" title="重做 Ctrl+Shift+Z" aria-label="重做"><svg><use href="#i-redo"/></svg></button><span class="separator"></span></div>
+  <div class="project-heading"><input id="project-name" maxlength="120" aria-label="工程名称" spellcheck="false"><span id="save-indicator" class="save-state"></span></div>
+  <div class="header-actions"><button class="button ghost" id="new-project" title="新建工程"><svg><use href="#i-new"/></svg><span>新建</span></button><button class="button ghost" id="load-demo" title="载入示例">示例</button><span class="separator"></span><button class="button" id="import-btn"><svg><use href="#i-upload"/></svg><span>导入</span></button><div class="export-wrap"><button class="button primary" id="export-btn" aria-expanded="false"><svg><use href="#i-download"/></svg>导出<svg class="chevron"><use href="#i-chevron"/></svg></button><div id="export-menu" class="menu" hidden><div class="menu-title">工程文件</div><button data-export="json"><b>JSON</b><span>可再次导入</span></button><div class="menu-sep"></div><div class="menu-title">接线示意图</div><button data-export="png"><b>PNG 图片</b><span>当前视图</span></button><button data-export="svg"><b>SVG 矢量图</b><span>当前视图</span></button><div class="menu-sep"></div><button data-export="layers"><b>独立分层 PNG</b><span>ZIP · 全部层</span></button><button data-export="steps"><b>逐层累积 PNG</b><span>ZIP · 接线步骤</span></button></div></div><button class="icon-button panel-toggle" id="panel-toggle" title="显示或隐藏左侧属性" aria-label="显示或隐藏左侧属性"><svg><use href="#i-panel"/></svg></button><button id="help-btn" class="icon-button panel-toggle" title="帮助与设置" aria-label="帮助与设置"><svg><use href="#i-info"/></svg></button></div>
+  <input type="file" id="file-input" accept=".json,application/json" hidden>
+</header>
+<div class="workspace">
+  <div class="sidebar"><aside class="toolrail" aria-label="绘图工具"><div id="tools"></div><div class="rail-divider"></div><button id="layers-btn" class="tool" title="图层与显示" aria-pressed="false"><svg><use href="#i-layers"/></svg><span>图层</span></button></aside>
+  <aside class="inspector" id="inspector"><div class="side-header"><span id="side-title">工具属性</span><button class="icon-button" id="side-close" title="收起属性" aria-label="收起属性"><svg><use href="#i-close"/></svg></button></div><div id="inspector-content"></div></aside></div>
+  <main class="stage" id="stage" aria-label="面包板编辑画布"><svg id="canvas" role="img" aria-label="接线图" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".031" fill="#aeb8c6" opacity=".65"/></pattern></defs><rect id="grid-bg" fill="url(#grid)" pointer-events="none"/><g id="scene"></g><g id="overlay" pointer-events="none"></g></svg>
+    <div class="canvas-top"><div class="mode-chip"><span id="mode-icon"></span><div><strong id="mode-name">选择</strong><small id="mode-hint">选择对象，滚轮缩放 · 空格拖动平移</small></div></div><div id="view-chip" class="view-chip"></div></div>
+    <div class="canvas-bottom"><div class="canvas-note" id="canvas-note"></div><div class="zoom-control"><button id="zoom-out" title="缩小"><svg><use href="#i-minus"/></svg></button><button id="zoom-value" title="适应画布">100%</button><button id="zoom-in" title="放大"><svg><use href="#i-plus"/></svg></button><span class="separator"></span><button id="fit" title="适应全部对象"><svg><use href="#i-fit"/></svg></button></div></div>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </main>
+</div>
+<footer class="statusbar"><div><span class="status-dot"></span><span id="status-text">就绪</span></div><span id="object-count"></span><div class="status-right"><span id="pointer-pos">X — · Y —</span><span class="separator"></span><span>2.54 mm / 单位</span><span class="separator"></span><span>本地离线</span></div></footer>
+<dialog id="help-dialog"><div class="dialog-head"><h2>帮助与设置</h2><button class="icon-button" id="help-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<div class="help-tabs segmented"><button class="active" data-help-tab="settings">设置</button><button data-help-tab="tutorial">使用教程</button><button data-help-tab="about">关于 / 仓库</button></div>
+<div data-help-page="settings"><div class="settings-section"><h3>外观</h3><label class="setting-row" for="theme-choice"><span>主题<small>不影响导出的接线示意图</small></span><select id="theme-choice"><option value="light">浅色</option><option value="dark">深色</option></select></label></div><div class="settings-section"><h3>工程保存</h3><label class="setting-row" for="autosave-toggle"><span>自动保存<small>开启后，编辑会保存至当前浏览器</small></span><input id="autosave-toggle" type="checkbox" class="toggle"></label><div class="setting-row"><span>手动保存<small>不需要开启自动保存</small></span><button class="button" id="save-now">保存本地</button></div><div class="setting-row"><span>恢复草稿<small>读取 Bread 已保存的本地工程</small></span><button class="button" id="restore-draft">恢复</button></div><p class="muted small">默认关闭自动保存。本地存储不是文件备份；建议定期导出 JSON。</p></div></div>
+<div data-help-page="tutorial" hidden><p class="muted">选择工具，然后点击画布或孔位。芯片只表示封装几何，元件用两引脚和矩形本体表示。</p><div class="shortcut-grid"><span>选择 / 面包板 / 芯片 / 元件</span><span><kbd>V</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>P</kbd></span><span>导线 / 标注</span><span><kbd>W</kbd> <kbd>T</kbd></span><span>放置导线或元件</span><span>依次点击两个空闲孔位</span><span>重新选孔</span><span>选中对象，双击任一端点</span><span>图层与布线</span><span>左栏「图层」</span><span>取消接线 / 修改</span><span><kbd>Esc</kbd></span><span>平移 / 缩放</span><span><kbd>Space</kbd> + 拖动 / 滚轮</span><span>旋转芯片 / 删除</span><span><kbd>R</kbd> / <kbd>Delete</kbd></span><span>撤销 / 重做</span><span><kbd>Ctrl Z</kbd> / <kbd>Ctrl Shift Z</kbd></span></div><p class="muted small">导线只保存端点，路径和避让由程序生成。</p></div>
+<div data-help-page="about" hidden><div class="about-title"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M4 12h16M7 8h.01M12 8h.01M17 8h.01M7 16h.01M12 16h.01M17 16h.01" stroke-width="2.4"/></svg><div><h3>Bread <small>v0.1.2</small></h3><p class="muted">面包板接线编辑器</p></div></div><p class="muted">轻量、离线的几何接线绘图工具。使用 TypeScript 与 SVG，无运行时第三方依赖，不进行电路仿真。</p><div class="settings-section"><h3>项目仓库</h3><p class="muted">仓库地址尚未配置。完整源码随发布包提供。</p></div></div>
+<button class="button wide" id="help-ok">关闭</button></dialog>
+<script>/*__JS__*/</script></body></html>

@@ -1,0 +1,172 @@
+{
+  "version": 3,
+  "name": "重叠导线示例",
+  "boards": [
+    {
+      "id": "board-1",
+      "x": 0,
+      "y": 0,
+      "columns": 30,
+      "rows": 5,
+      "gap": 3,
+      "railHoles": 25,
+      "split": false
+    }
+  ],
+  "chips": [
+    {
+      "id": "chip-1",
+      "anchor": {
+        "board": "board-1",
+        "hole": "E5"
+      },
+      "kind": "dip",
+      "pins": 14,
+      "spacing": 3,
+      "rotation": 0
+    },
+    {
+      "id": "chip-2",
+      "anchor": {
+        "board": "board-1",
+        "hole": "E19"
+      },
+      "kind": "dip",
+      "pins": 14,
+      "spacing": 3,
+      "rotation": 0
+    }
+  ],
+  "components": [
+    {
+      "id": "part-1",
+      "from": {
+        "board": "board-1",
+        "hole": "H7"
+      },
+      "to": {
+        "board": "board-1",
+        "hole": "H11"
+      },
+      "label": "R1 · 1 kΩ"
+    },
+    {
+      "id": "part-2",
+      "from": {
+        "board": "board-1",
+        "hole": "I21"
+      },
+      "to": {
+        "board": "board-1",
+        "hole": "I25"
+      },
+      "label": "C1 · 100 nF"
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "board": "board-1",
+        "hole": "D6"
+      },
+      "to": {
+        "board": "board-1",
+        "hole": "D20"
+      },
+      "color": "#2563eb"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "board": "board-1",
+        "hole": "D9"
+      },
+      "to": {
+        "board": "board-1",
+        "hole": "D23"
+      },
+      "color": "#16865b"
+    },
+    {
+      "id": "w3",
+      "from": {
+        "board": "board-1",
+        "hole": "D13"
+      },
+      "to": {
+        "board": "board-1",
+        "hole": "D26"
+      },
+      "color": "#d97706"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "board": "board-1",
+        "hole": "T+4"
+      },
+      "to": {
+        "board": "board-1",
+        "hole": "A5"
+      },
+      "color": "#e5484d"
+    },
+    {
+      "id": "w5",
+      "from": {
+        "board": "board-1",
+        "hole": "G5"
+      },
+      "to": {
+        "board": "board-1",
+        "hole": "G19"
+      },
+      "color": "#8758c7"
+    },
+    {
+      "id": "w6",
+      "from": {
+        "board": "board-1",
+        "hole": "J11"
+      },
+      "to": {
+        "board": "board-1",
+        "hole": "B-10"
+      },
+      "color": "#1e293b"
+    },
+    {
+      "id": "w7",
+      "from": {
+        "board": "board-1",
+        "hole": "C16"
+      },
+      "to": {
+        "board": "board-1",
+        "hole": "J16"
+      },
+      "color": "#0891b2"
+    }
+  ],
+  "labels": [
+    {
+      "id": "l1",
+      "target": "chip-1",
+      "text": "U1 · DIP-14",
+      "x": 3,
+      "y": 1.5,
+      "size": 0.66,
+      "color": "#f8fafc"
+    },
+    {
+      "id": "l2",
+      "target": "chip-2",
+      "text": "U2 · DIP-14",
+      "x": 3,
+      "y": 1.5,
+      "size": 0.66,
+      "color": "#f8fafc"
+    }
+  ]
+}
