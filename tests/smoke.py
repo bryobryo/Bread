@@ -8,7 +8,7 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.on('console',lambda msg: print('console:',msg.text) if msg.type=='error' else None)
-    page.set_content((root/'dist/index.html').read_text(encoding='utf-8'))
+    page.goto((root/'dist/index.html').as_uri())
     page.wait_for_selector('#scene [data-type=board]')
     print('initial',page.locator('#object-count').inner_text(),page.evaluate('Bread.validate(Bread.demo()).wires.length'))
     print('layers',page.evaluate('Object.fromEntries(Bread.layout(Bread.demo()).layers)'))
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     straight=diag.get_attribute('d');page.locator('[data-route=orthogonal]').click();assert diag.get_attribute('d')!=straight
     page.locator('[data-route=straight]').click();assert diag.get_attribute('d')==straight
     page.locator('#layers-btn').click()
-    # export four forms and verify file bytes
+    # Verify the five export formats.
     downloads=root/'tests/downloads';downloads.mkdir(exist_ok=True)
     for old in downloads.iterdir():
         if old.is_file(): old.unlink()
@@ -82,8 +82,16 @@ with sync_playwright() as p:
     # Start from scratch; exactly two hole clicks create a direct diagonal.
     page.locator('#new-project').click()
     assert page.locator('#scene [data-type=wire]').count()==0
-    def click_world(x,y):
-        pt=page.evaluate('([x,y])=>{const m=document.getElementById("canvas").getScreenCTM();const p=new DOMPoint(x,y).matrixTransform(m);return [p.x,p.y]}',[x,y]);page.mouse.click(*pt)
+    # Drag the board by a hole. Geometry and undo must work without hit circles.
+    board = page.locator('#scene [data-type=board]')
+    before = board.bounding_box()['x']
+    page.mouse.move(*screen_point(1, 0))
+    page.mouse.down()
+    page.mouse.move(*screen_point(3, 0), steps=4)
+    page.mouse.up()
+    assert board.bounding_box()['x'] > before
+    page.locator('#undo').click()
+    assert abs(board.bounding_box()['x'] - before) < 0.1
     page.locator('#tools [data-tool=chip]').click();click_world(4,4)
     assert page.locator('#scene [data-type=chip]').count()==1
     page.locator('#tools [data-tool=wire]').click();click_world(1,0);click_world(1,-5);assert page.locator('#scene [data-type=wire]').count()==0;click_world(9,2)
@@ -108,13 +116,54 @@ with sync_playwright() as p:
     page.locator('#tools [data-tool=board]').click();page.locator('[data-preset="170"]').click();page.locator('[data-action="add-board"]').click();assert page.locator('#scene [data-type=board]').count()==2
     rejected=downloads/'unsupported.json';rejected.write_text(json.dumps({**doc,'version':2}));page.locator('#file-input').set_input_files(str(rejected));page.wait_for_function('document.querySelector("#toast").textContent.includes("需要 Bread v3 JSON")');assert page.locator('#scene [data-type=board]').count()==2
     page.locator('#load-demo').click();page.wait_for_timeout(3200);page.mouse.move(15,20)
+    rail = page.locator('.toolrail').bounding_box()
+    folder = page.locator('.toolrail #projects-btn').bounding_box()
+    assert 0 <= rail['y'] + rail['height'] - folder['y'] - folder['height'] <= 12
+    assert page.locator('.sidebar').bounding_box()['width'] < 280
+    assert not page.locator('.topbar #projects-btn, #panel-toggle').count()
+    page.locator('#side-close').click()
+    assert not page.locator('#inspector').is_visible()
+    page.locator('#projects-btn').click()
+    assert page.locator('#projects').is_visible()
+    page.locator('#projects-close').click()
+    page.locator('#side-open').click()
+    assert page.locator('#inspector').is_visible()
+    assert not page.locator('#side-open').is_visible()
+    board_fill = lambda: page.locator('#scene .board-body').evaluate('el => getComputedStyle(el).fill')
+    light_fill = board_fill()
     page.locator('#help-btn').click();assert not page.locator('#autosave-toggle').is_checked()
     page.locator('#theme-choice').select_option('dark');assert page.locator('html').get_attribute('data-theme')=='dark'
+    assert board_fill() != light_fill
+    assert page.evaluate("JSON.parse(localStorage.getItem('bread.settings.v1')).theme") == 'dark'
     page.screenshot(path=str(root/'tests/settings-dark.png'))
     page.locator('[data-help-tab=tutorial]').click();assert page.locator('[data-help-page=tutorial]').is_visible()
     page.locator('[data-help-tab=about]').click();assert 'Bread' in page.locator('[data-help-page=about]').inner_text()
-    page.locator('#help-ok').click();page.locator('#layers-btn').click();page.wait_for_selector('#toast',state='hidden');page.screenshot(path=str(root/'tests/dark.png'))
+    assert page.locator('[data-help-page=about] a').get_attribute('href') == 'https://github.com/bryobryo/Bread'
+    version = json.loads((root/'package.json').read_text(encoding='utf-8'))['version']
+    assert 'v' + version in page.locator('[data-help-page=about]').inner_text()
+    page.locator('#help-ok').click()
+    page.mouse.move(*screen_point(5, 1))
+    page.screenshot(path=str(root/'tests/editor-dark.png'))
+    page.locator('[data-action=layers]').click()
+    assert page.locator('#layers-btn').get_attribute('aria-pressed') == 'true'
+    page.locator('#side-close').click()
+    page.locator('#side-open').click()
+    assert page.locator('#offset-toggle').is_visible()
+    page.screenshot(path=str(root/'tests/dark.png'))
+    page.locator('#tools [data-tool=wire]').click()
+    assert page.locator('.swatch').evaluate_all("els => new Set(els.map(el => el.offsetTop)).size") == 1
+    page.screenshot(path=str(root/'tests/wire-dark.png'))
+    page.locator('#layers-btn').click()
+    assert export('svg').read_bytes() == s.read_bytes()
+    assert export('png').read_bytes() == png.read_bytes()
     page.locator('#help-btn').click();page.locator('[data-help-tab=settings]').click();page.locator('#theme-choice').select_option('light');page.locator('#help-ok').click();page.locator('#layers-btn').click()
     page.wait_for_selector('#toast',state='hidden');page.screenshot(path=str(root/'tests/final.png'))
+    assert board_fill() == light_fill
+    # Reloading the current project should still clear the active tool and layer.
+    page.locator('#layers-btn').click()
+    page.locator('[data-layer="1"]').click()
+    page.locator('#load-demo').click()
+    assert page.locator('#scene [data-type=wire]').count() == 7
+    assert page.locator('[data-tool=select].tool').get_attribute('aria-pressed') == 'true'
     print('page errors',errors);assert not errors
     browser.close()

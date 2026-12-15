@@ -1,0 +1,135 @@
+"""Desktop interaction and native localStorage regression tests in an isolated browser context."""
+from pathlib import Path
+import os
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+    page = browser.new_page(viewport={'width': 1440, 'height': 900})
+    page.set_default_timeout(4000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto((root / 'dist/index.html').as_uri())
+    loc = page.locator
+
+    def pt(x, y):
+        return page.evaluate("""([x,y])=>{
+          const pt=new DOMPoint(x,y).matrixTransform(document.getElementById("canvas").getScreenCTM());
+          return [pt.x,pt.y]
+        }""", [x, y])
+
+    def drag(a, b):
+        page.mouse.move(*pt(*a))
+        page.mouse.down()
+        page.mouse.move(*pt(*b), steps=5)
+        page.mouse.up()
+
+    def rename(name):
+        loc('#project-name').fill(name)
+        loc('#project-name').press('Tab')
+
+    def save():
+        page.keyboard.press('Control+s')
+        assert '已' in loc('#save-indicator').inner_text()
+
+    page.mouse.move(*pt(5, 1))
+    assert loc('#net-highlight circle').count() == 5
+    assert loc('#net-highlight circle[stroke-dasharray]').count() == 2
+    assert '空闲 3' in loc('#hole-info').inner_text()
+    page.screenshot(path=root / 'tests/highlight.png')
+    page.mouse.move(*pt(0, 5))
+    assert not loc('#net-highlight circle').count()
+
+    # Marquee two components, then add and remove a third object.
+    page.keyboard.down('Shift')
+    drag((5, 8.6), (25, 10.6))
+    assert '已选 2' in loc('#mode-name').inner_text()
+    page.mouse.click(*pt(14, 3))
+    assert '已选 3' in loc('#mode-name').inner_text()
+    page.mouse.click(*pt(14, 3))
+    page.keyboard.up('Shift')
+    assert '已选 2' in loc('#mode-name').inner_text()
+    page.keyboard.press('Control+c')
+    page.keyboard.press('Control+v')
+    page.mouse.click(*pt(6, 9))
+    assert loc('#scene [data-type=part]').count() == 2
+    assert loc('#mode-name').inner_text() == '粘贴'
+    page.mouse.click(*pt(6, 1))
+    assert loc('#scene [data-type=part]').count() == 4
+    drag((8, 1), (9, 1))
+    assert '已选 2' in loc('#mode-name').inner_text()
+    assert loc('#scene [data-type=part]').nth(2).locator('circle').first.get_attribute('cx') == '7'
+    page.keyboard.press('Delete')
+    assert loc('#scene [data-type=part]').count() == 2
+    page.keyboard.press('Control+z')
+    assert loc('#scene [data-type=part]').count() == 4
+    page.keyboard.press('Control+a')
+    page.keyboard.press('Delete')
+    assert loc('#scene [data-type=board]').count() == 1
+    assert not loc('#scene [data-type=wire]').count()
+    page.keyboard.press('Control+z')
+    assert loc('#scene [data-type=wire]').count() == 7
+    print('Highlight, selection, paste, drag, delete and undo passed')
+
+    rename('原始工程')
+    save()
+    rename('修改后的工程')
+    save()
+    loc('#new-project').click()
+    rename('第二个工程')
+    save()
+    loc('#projects-btn').click()
+    assert loc('[data-draft]').count() == 2
+    loc('[data-draft]').filter(has_text='修改后的工程').click()
+    assert loc('[data-revision]').count() == 2
+    page.screenshot(path=root / 'tests/projects.png')
+    loc('[data-revision="1"]').click()
+    assert loc('#project-name').input_value() == '原始工程 · 副本'
+    page.reload()
+    assert loc('#project-name').input_value() == '原始工程 · 副本'
+    loc('#projects-btn').click()
+    assert loc('[data-draft]').count() == 3
+    loc('[data-draft]').filter(has_text='修改后的工程').click()
+    loc('[data-open]').click()
+    assert loc('#project-name').input_value() == '修改后的工程'
+    assert loc('#undo').is_disabled()
+    rename('未存编辑')
+    loc('#new-project').click()
+    loc('#projects-btn').click()
+    loc('[data-draft]').filter(has_text='未存编辑').click()
+    loc('[data-open]').click()
+    assert loc('#project-name').input_value() == '未存编辑'
+    save()
+    loc('#projects-btn').click()
+    loc('[data-draft]').filter(has_text='第二个工程').click()
+    page.once('dialog', lambda dialog: dialog.accept())
+    loc('[data-remove]').click()
+    assert loc('[data-draft]').count() == 2
+    loc('#projects-close').click()
+    page.reload()
+    assert loc('#project-name').input_value() == '未存编辑'
+    assert not errors, errors
+    # Copy the chip to another board in a new project, keeping its attached label.
+    page.mouse.click(*pt(4, 5))
+    page.keyboard.press('Control+c')
+    loc('#new-project').click()
+    page.keyboard.press('Control+v')
+    page.mouse.click(*pt(2, 4))
+    assert loc('#scene [data-type=chip]').count() == 1
+    assert loc('#scene [data-type=label]').count() == 1
+    page.mouse.click(*pt(1, 1))
+    loc('#board-split').check()
+    loc('[data-action=apply-board]').click()
+    page.mouse.move(*pt(0, -3))
+    assert loc('#net-highlight circle').count() == 13
+    page.mouse.move(*pt(28, -3))
+    assert loc('#net-highlight circle').count() == 12
+    loc('#project-name').fill('分段电源轨')
+    save()
+    page.reload()
+    assert loc('#project-name').input_value() == '分段电源轨'
+    assert not errors, errors
+    print('Cross-project chip labels, split rails and save from text input passed')
+    print('Native project history, recovery copies, reload, unsaved sessions and deletion passed')
+    browser.close()
