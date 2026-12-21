@@ -12,7 +12,7 @@ namespace Bread {
   const icons = (name: string) =>
     `<svg class="inline-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const tools: { key: Tool; name: string; shortcut: string; hint: string }[] = [
-    { key: 'select', name: '选择', shortcut: 'V', hint: '滚轮上下移动 · Ctrl + 滚轮缩放 · 空格拖动平移' },
+    { key: 'select', name: '选择', shortcut: 'V', hint: '拖动空白处平移 · Shift 拖动框选 · Ctrl + 滚轮缩放' },
     { key: 'board', name: '面包板', shortcut: 'B', hint: '设置尺寸，点击画布放置面包板' },
     { key: 'chip', name: '芯片', shortcut: 'C', hint: '点击有效孔位放置封装 · R 旋转' },
     { key: 'part', name: '元件', shortcut: 'P', hint: '点击两个空闲孔位放置两引脚元件' },
@@ -20,12 +20,24 @@ namespace Bread {
     { key: 'label', name: '标注', shortcut: 'T', hint: '输入文字，点击画布放置标注' },
   ];
   const PREF_KEY = 'bread.settings.v1';
+  const PINCH_ZOOM_RATE = { slow: 0.005, normal: 0.008, fast: 0.01 };
+  type PinchSensitivity = keyof typeof PINCH_ZOOM_RATE;
+  function readPinchSensitivity(value: unknown): PinchSensitivity {
+    // Preserve the speed chosen before the three options were relabeled.
+    if (value === 'slow' || value === 'medium') return 'slow';
+    if (value === 'fast' || value === 'max') return 'fast';
+    return 'normal';
+  }
   const library = new DraftLibrary();
   const sessions = new Map<string, Project>();
   let activeId = id('draft'),
     dirty = false,
     saveError = '';
-  let prefs: { theme: 'light' | 'dark'; autoSave: boolean } = { theme: 'light', autoSave: false };
+  const prefs: { theme: 'light' | 'dark'; autoSave: boolean; pinchSensitivity: PinchSensitivity } = {
+    theme: 'light',
+    autoSave: false,
+    pinchSensitivity: 'normal',
+  };
   let project: Project = demo(),
     localOK = true,
     savedSnapshot: string | null = null;
@@ -33,6 +45,7 @@ namespace Bread {
     const raw = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
     prefs.theme = raw.theme === 'dark' ? 'dark' : 'light';
     prefs.autoSave = raw.autoSave === true;
+    prefs.pinchSensitivity = readPinchSensitivity(raw.pinchSensitivity);
     library.load(localStorage);
     const latest = library.records[0];
     if (latest) {
@@ -63,7 +76,8 @@ namespace Bread {
   let past: Project[] = [],
     future: Project[] = [],
     toastTimer = 0,
-    space = false;
+    space = false,
+    controlHeld = false;
   let boardDraft: Board = preset(400),
     chipDraft: Pick<Chip, 'kind' | 'pins' | 'spacing' | 'rotation'> = {
       kind: 'dip',
@@ -76,8 +90,8 @@ namespace Bread {
   let draft: { fixed: Ref; replace?: string; end?: 'from' | 'to'; kind?: 'part' } | null = null;
   let lastPointer: Point | null = null;
   type Drag =
-    | { kind: 'pan'; sx: number; sy: number; cam: Camera }
-    | { kind: 'box'; start: Point; add: boolean; hit: Selection | null }
+    | { kind: 'pan'; sx: number; sy: number; cam: Camera; pendingClick: boolean }
+    | { kind: 'box'; start: Point; hit: Selection | null }
     | {
         kind: 'object';
         clip: Clip;
@@ -279,7 +293,7 @@ namespace Bread {
     const b = bounds(project),
       w = stage.clientWidth,
       h = stage.clientHeight;
-    const s = Math.max(0.8, Math.min((w - 100) / b.w, (h - 130) / b.h, 40));
+    const s = Math.min(Math.max(1, w - 100) / b.w, Math.max(1, h - 130) / b.h, 40);
     fitScale = s;
     setView({ x: b.x + b.w / 2, y: b.y + b.h / 2, scale: s });
   }
@@ -323,7 +337,7 @@ namespace Bread {
   }
   const nearest = (pt: Point) => nearestHole(project, pt);
   function zoom(f: number, [x, y]: Point = [camera.x, camera.y]) {
-    const scale = Math.max(0.8, Math.min(140, camera.scale * f));
+    const scale = Math.max(Math.min(0.8, fitScale), Math.min(140, camera.scale * f));
     const ratio = camera.scale / scale;
     setView({ x: x + (camera.x - x) * ratio, y: y + (camera.y - y) * ratio, scale });
   }
@@ -999,10 +1013,11 @@ namespace Bread {
     }
     return found;
   }
+  const dragThreshold = 4;
   function finishBox(d: Extract<Drag, { kind: 'box' }>, p: Point) {
-    const box = Math.hypot(d.start[0] - p[0], d.start[1] - p[1]) * camera.scale > 4;
+    const box = Math.hypot(d.start[0] - p[0], d.start[1] - p[1]) * camera.scale > dragThreshold;
     const hits = box ? inBox(project, d.start, p, view, derived) : d.hit ? [d.hit] : [];
-    const picked = new Map((d.add ? selectedItems() : []).map((x) => [x.id, x]));
+    const picked = new Map(selectedItems().map((x) => [x.id, x]));
     for (const hit of hits) {
       if (!box && picked.has(hit.id)) picked.delete(hit.id);
       else picked.set(hit.id, hit);
@@ -1010,37 +1025,36 @@ namespace Bread {
     choose([...picked.values()]);
     renderAll();
   }
+  function useToolAt(p: Point) {
+    if (pasting) return pasteAt(p);
+    if (tool === 'wire' || tool === 'part' || draft) wireClick(p);
+    else if (tool === 'chip') {
+      const h = nearest(p);
+      if (h) placeChip(h.ref);
+      else notify('请选择一个有效孔位');
+    } else if (tool === 'board') addBoardAt(snap(p));
+    else if (tool === 'label') addLabel(snap(p));
+    else {
+      choose([]);
+      renderAll();
+    }
+  }
   svg.addEventListener('pointerdown', (e) => {
     if (drag) return;
-    if (e.button === 1 || space || e.button === 2) {
+    const forcePan = e.button === 1 || e.button === 2 || space;
+    const background = e.button === 0 && !e.shiftKey && e.target === svg;
+    if (forcePan || background) {
       e.preventDefault();
-      drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, cam: { ...camera } };
+      // Wait for a drag before consuming a blank click intended for placement or deselection.
+      drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, cam: camera, pendingClick: !forcePan };
       svg.setPointerCapture(e.pointerId);
-      stage.classList.add('panning');
+      if (forcePan) stage.classList.add('panning');
       return;
     }
     if (e.button !== 0) return;
     const p = world(e);
     lastPointer = p;
-    if (pasting) return pasteAt(p);
-    if (tool === 'wire' || tool === 'part' || draft) {
-      wireClick(p);
-      return;
-    }
-    if (tool === 'chip') {
-      const h = nearest(p);
-      if (h) placeChip(h.ref);
-      else notify('请选择一个有效孔位');
-      return;
-    }
-    if (tool === 'board') {
-      addBoardAt(snap(p));
-      return;
-    }
-    if (tool === 'label') {
-      addLabel(snap(p));
-      return;
-    }
+    if (pasting || draft || tool !== 'select') return useToolAt(p);
     const target = e.target as Element;
     if (target.closest('[data-endpoint]')) return;
     const obj = target.closest('[data-type][data-id]');
@@ -1049,17 +1063,18 @@ namespace Bread {
     const hit: Selection | null = rawId
       ? { type, id: type === 'wire' ? (pickWire(p) ?? rawId) : rawId }
       : null;
-    if (!hit || e.shiftKey) {
-      drag = { kind: 'box', start: p, add: e.shiftKey, hit };
+    if (e.shiftKey) {
+      drag = { kind: 'box', start: p, hit };
       svg.setPointerCapture(e.pointerId);
       renderOverlay();
       return;
     }
+    if (!hit) return;
     if (!selectedItems().some((item) => item.id === hit.id)) {
       choose([hit]);
       renderAll();
     }
-    if (type !== 'wire' || group.length) {
+    if (group.length || (type !== 'wire' && type !== 'part')) {
       drag = {
         kind: 'object',
         clip: copySelection(project, selectedItems()),
@@ -1072,8 +1087,13 @@ namespace Bread {
   });
   function movePointer(e: MouseEvent) {
     if (drag?.kind === 'pan') {
-      camera.x = drag.cam.x - (e.clientX - drag.sx) / camera.scale;
-      camera.y = drag.cam.y - (e.clientY - drag.sy) / camera.scale;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (drag.pendingClick) {
+        if (Math.hypot(dx, dy) <= dragThreshold) return;
+        drag.pendingClick = false;
+        stage.classList.add('panning');
+      }
+      camera = { ...drag.cam, x: drag.cam.x - dx / drag.cam.scale, y: drag.cam.y - dy / drag.cam.scale };
       updateCamera();
     }
     const p = world(e);
@@ -1123,6 +1143,11 @@ namespace Bread {
     stage.classList.remove('panning');
     stage.style.cursor = '';
     if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+    if (d.kind === 'pan') {
+      if (d.pendingClick && !cancel) useToolAt(world({ clientX: d.sx, clientY: d.sy }));
+      renderOverlay();
+      return;
+    }
     if (d.kind === 'box' && !cancel) {
       finishBox(d, world(e));
       return;
@@ -1158,8 +1183,11 @@ namespace Bread {
       const dx = e.deltaX * (page ? stage.clientWidth : unit);
       const dy = e.deltaY * (page ? stage.clientHeight : unit);
       if (e.ctrlKey || e.metaKey) {
+        // Chromium represents a trackpad pinch as a pixel wheel event with Ctrl set.
+        const pinch = e.ctrlKey && !e.metaKey && !controlHeld && e.deltaMode === WheelEvent.DOM_DELTA_PIXEL;
+        const rate = pinch ? PINCH_ZOOM_RATE[prefs.pinchSensitivity] : 0.0015;
         lastPointer = world(e);
-        zoom(Math.exp(-dy * 0.0015), lastPointer);
+        zoom(Math.exp(-dy * rate), lastPointer);
         return;
       }
       const horizontal = e.shiftKey && !dx;
@@ -1335,6 +1363,12 @@ namespace Bread {
     applyTheme();
     storePrefs();
   };
+  const pinchSensitivitySelect = $<HTMLSelectElement>('pinch-sensitivity');
+  pinchSensitivitySelect.value = prefs.pinchSensitivity;
+  pinchSensitivitySelect.onchange = () => {
+    prefs.pinchSensitivity = readPinchSensitivity(pinchSensitivitySelect.value);
+    storePrefs();
+  };
   ($('autosave-toggle') as HTMLInputElement).checked = prefs.autoSave;
   $('autosave-toggle').onchange = (e) => {
     prefs.autoSave = (e.target as HTMLInputElement).checked;
@@ -1436,6 +1470,7 @@ namespace Bread {
     }
   });
   document.addEventListener('keydown', (e) => {
+    controlHeld = e.ctrlKey;
     const target = e.target as HTMLElement;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !dialog.open && !projects.open) {
       e.preventDefault();
@@ -1522,10 +1557,12 @@ namespace Bread {
     if (key === '-') zoom(1 / 1.2);
   });
   document.addEventListener('keyup', (e) => {
+    controlHeld = e.ctrlKey;
     if (e.key === ' ') space = false;
   });
   window.addEventListener('blur', () => {
     space = false;
+    controlHeld = false;
   });
   new ResizeObserver(() => updateCamera()).observe(stage);
   if (window.innerWidth <= 760) panel.classList.add('hidden');

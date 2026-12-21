@@ -39,6 +39,7 @@ with sync_playwright() as playwright:
     assert page.evaluate('storageWrites') == []
     page.locator('#help-btn').click()
     assert not page.locator('#autosave-toggle').is_checked()
+    assert page.locator('#pinch-sensitivity').input_value() == 'normal'
     page.locator('#save-now').click()
     assert page.evaluate('storageWrites') == [LIBRARY]
     saved = page.evaluate('testStorage')[LIBRARY]
@@ -51,6 +52,7 @@ with sync_playwright() as playwright:
     assert page.locator('#save-indicator').inner_text() == '已保存'
     page.locator('#help-btn').click()
     page.locator('#theme-choice').select_option('dark')
+    page.locator('#pinch-sensitivity').select_option('fast')
     page.locator('#autosave-toggle').check()
     page.locator('#help-ok').click()
     page.locator('#load-demo').click()
@@ -59,7 +61,7 @@ with sync_playwright() as playwright:
     assert len(records) == 2
     assert len(records[0]['versions'][0]['project']['wires']) == 7
     assert len(records[1]['versions'][0]['project']['wires']) == 0
-    assert json.loads(snapshot[SETTINGS]) == {'theme':'dark','autoSave':True}
+    assert json.loads(snapshot[SETTINGS]) == {'theme':'dark','autoSave':True,'pinchSensitivity':'fast'}
     page.close()
 
     page = open_app(snapshot)
@@ -68,14 +70,19 @@ with sync_playwright() as playwright:
     assert page.locator('#scene [data-type=wire]').count() == 7
     page.locator('#help-btn').click()
     assert page.locator('#autosave-toggle').is_checked()
+    assert page.locator('#pinch-sensitivity').input_value() == 'fast'
     page.locator('#autosave-toggle').uncheck()
     page.locator('#help-ok').click()
     page.locator('#new-project').click()
     assert page.evaluate('testStorage')[LIBRARY] == snapshot[LIBRARY]
     page.close()
     # A failed restore must never let the example replace the user's draft.
-    legacy = {PROJECT: json.dumps(records[1]['versions'][0]['project'])}
+    legacy = {
+        PROJECT: json.dumps(records[1]['versions'][0]['project']),
+        SETTINGS: json.dumps({'pinchSensitivity': 'medium'}),
+    }
     page = open_app(legacy)
+    assert page.locator('#pinch-sensitivity').input_value() == 'slow'
     assert page.locator('#scene [data-type=wire]').count() == 0
     page.locator('#quick-save').click()
     assert page.evaluate('testStorage')[PROJECT] == legacy[PROJECT]
