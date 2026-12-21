@@ -208,10 +208,11 @@ namespace Bread {
     if (pins.some((x) => used.has(refKey(x.ref!)))) return '引脚孔位已被占用';
     return null;
   }
+  function validEndpoints(p: Project, { from, to }: Part | Wire) {
+    return !!hole(p, from) && !!hole(p, to) && refKey(from) !== refKey(to);
+  }
   export function partError(p: Project, c: Part): string | null {
-    if (!hole(p, c.from) || !hole(p, c.to) || refKey(c.from) === refKey(c.to))
-      return '元件需要两个不同的有效孔位';
-    if (c.from.board !== c.to.board) return '两引脚元件必须位于同一块面包板';
+    if (!validEndpoints(p, c)) return '元件需要两个不同的有效孔位';
     const used = occupied(p, c.id);
     if (used.has(refKey(c.from)) || used.has(refKey(c.to))) return '元件引脚孔位已占用';
     return null;
@@ -580,24 +581,10 @@ namespace Bread {
         used.add(k);
       }
     }
-    for (const c of p.components) {
-      if (
-        !hole(p, c.from) ||
-        !hole(p, c.to) ||
-        c.from.board !== c.to.board ||
-        refKey(c.from) === refKey(c.to)
-      )
-        fail('两引脚元件端点无效：' + c.id);
-      for (const r of [c.from, c.to]) {
-        const k = refKey(r);
-        if (used.has(k)) fail('重复占用孔位：' + k);
-        used.add(k);
-      }
-    }
-    for (const w of p.wires) {
-      if (!hole(p, w.from) || !hole(p, w.to) || refKey(w.from) === refKey(w.to))
-        fail('导线端点无效：' + w.id);
-      for (const r of [w.from, w.to]) {
+    for (const item of [...p.components, ...p.wires]) {
+      if (!validEndpoints(p, item))
+        fail(('color' in item ? '导线' : '两引脚元件') + '端点无效：' + item.id);
+      for (const r of [item.from, item.to]) {
         const k = refKey(r);
         if (used.has(k)) fail('重复占用孔位：' + k);
         used.add(k);

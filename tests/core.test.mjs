@@ -182,7 +182,7 @@ test('two-pin components have real endpoints, a central body and independent lab
   assert.equal(Bread.layout(d).layers.has(part.id), false);
   assert.deepEqual(plain(Bread.validate(plain(d)).components), plain(d.components));
 });
-test('two-pin components reject collisions, same-hole and cross-board endpoints', () => {
+test('two-pin components reject collisions, same-hole and missing endpoints', () => {
   let d = p();
   d.components[0].from = d.wires[0].from;
   assert.throws(() => Bread.validate(d));
@@ -190,10 +190,31 @@ test('two-pin components reject collisions, same-hole and cross-board endpoints'
   d.components[0].to = d.components[0].from;
   assert.throws(() => Bread.validate(d));
   d = p();
-  let b = Bread.preset(170, 50, 0);
-  d.boards.push(b);
-  d.components[0].to = { board: b.id, hole: 'A1' };
+  d.components[0].to = { board: 'missing', hole: 'A1' };
   assert.throws(() => Bread.validate(d));
+});
+test('wires and two-pin components can connect identically named holes on separate boards', () => {
+  const d = Bread.blank();
+  const left = d.boards[0], right = Bread.preset(170, 50, 2);
+  d.boards.push(right);
+  const ends = (hole) => ({ from: { board: left.id, hole }, to: { board: right.id, hole } });
+  d.wires.push({ id: 'wire', ...ends('A1'), color: '#123456' });
+  d.components.push({ id: 'part', ...ends('B1'), label: 'R' });
+  assert.equal(Bread.partError(d, d.components[0]), null);
+  const saved = Bread.validate(plain(d));
+  assert.equal(Bread.occupied(saved).size, 4);
+  assert.deepEqual(plain(Bread.wirePoints(saved, saved.wires[0])), [[0, 0], [50, 2]]);
+  assert.deepEqual(plain(Bread.partGeometry(saved, saved.components[0]).mid), [25, 2]);
+
+  const board = [{ type: 'board', id: right.id }];
+  const moved = Bread.transformSelection(saved, Bread.copySelection(saved, board), [4, 0], false).project;
+  assert.deepEqual(plain(Bread.wirePoints(moved, moved.wires[0])), [[0, 0], [54, 2]]);
+  assert.deepEqual(plain(Bread.partGeometry(moved, moved.components[0]).b), [54, 3]);
+  const deleted = Bread.withoutSelection(moved, board);
+  assert.equal(deleted.components.length + deleted.wires.length, 0);
+
+  d.components[0].to = d.wires[0].to;
+  assert.throws(() => Bread.validate(d), /重复占用/);
 });
 test('accept only the current project schema; reject unsupported versions and extra fields', () => {
   for (const version of [1, 2, 4]) assert.throws(() => Bread.validate({ ...plain(p()), version }), /版本/);

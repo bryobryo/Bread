@@ -337,11 +337,13 @@ namespace Bread {
         : wireColor;
   }
   function allowedHole(ref: Ref) {
-    return (
-      (!used.has(refKey(ref)) || used.get(refKey(ref)) === draft?.replace) &&
-      (!draft || refKey(ref) !== refKey(draft.fixed)) &&
-      (!draft || draft.kind !== 'part' || ref.board === draft.fixed.board)
-    );
+    const key = refKey(ref);
+    return (!used.has(key) || used.get(key) === draft?.replace) && (!draft || key !== refKey(draft.fixed));
+  }
+  function holeName(ref: Ref) {
+    if (project.boards.length === 1) return ref.hole;
+    const number = project.boards.findIndex((b) => b.id === ref.board) + 1;
+    return `${number} 号板 · ${ref.hole}`;
   }
   function highlightNet() {
     const hit =
@@ -364,7 +366,7 @@ namespace Bread {
         return `<circle cx="${h.p[0]}" cy="${h.p[1]}" r="${h === hit.hole ? 0.4 : 0.31}" fill="${color}" fill-opacity=".19" stroke="${color}" stroke-width=".065" ${busy ? 'stroke-dasharray=".13 .06"' : ''}/>`;
       })
       .join('');
-    $('hole-info').textContent = `${hit.hole.id} · 同组 ${holes.length} 孔 · 空闲 ${free}`;
+    $('hole-info').textContent = `${holeName(hit.ref)} · 同组 ${holes.length} 孔 · 空闲 ${free}`;
   }
   function renderOverlay() {
     highlightNet();
@@ -512,12 +514,12 @@ namespace Bread {
     else if (tool === 'part')
       html = panelSection(
         '两引脚元件',
-        `${inputField('part-label', '标注（可留空）', partLabel, 120)}<div class="part-preview"><svg viewBox="0 0 160 46"><path d="M12 23H148" stroke="currentColor" stroke-width="2"/><rect x="58" y="13" width="44" height="20" rx="2" fill="var(--paper)" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="23" r="3"/><circle cx="148" cy="23" r="3"/></svg></div><div class="pin-summary">${draft ? '已选起点 ' + esc(draft.fixed.hole) + '，请选择第二个孔位。' : '点击同一面包板上的两个空闲孔位。'}</div>${draft ? btn('cancel-draft', '取消', 'wide') : ''}`,
+        `${inputField('part-label', '标注（可留空）', partLabel, 120)}<div class="part-preview"><svg viewBox="0 0 160 46"><path d="M12 23H148" stroke="currentColor" stroke-width="2"/><rect x="58" y="13" width="44" height="20" rx="2" fill="var(--paper)" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="23" r="3"/><circle cx="148" cy="23" r="3"/></svg></div><div class="pin-summary">${draft ? '已选起点 ' + esc(holeName(draft.fixed)) + '，请选择第二个孔位。' : '依次点击两个空闲孔位，可跨板放置。'}</div>${draft ? btn('cancel-draft', '取消', 'wide') : ''}`,
       );
     else if (tool === 'wire')
       html = panelSection(
         '绘制导线',
-        `<div class="field-label">导线颜色</div>${colorPicker(wireColor, 'wire')}<div class="pin-summary" style="margin-top:12px">${draft ? `起点 <b>${esc(draft.fixed.hole)}</b> · 请选择终点` : '选择一个空闲孔位开始接线。'}<br>按 Esc 取消接线。</div>${draft ? btn('cancel-draft', '取消当前导线', 'wide') : '<p class="muted small">连接芯片时，选择与引脚相连的同组空闲孔。</p>'}`,
+        `<div class="field-label">导线颜色</div>${colorPicker(wireColor, 'wire')}<div class="pin-summary" style="margin-top:12px">${draft ? `起点 <b>${esc(holeName(draft.fixed))}</b> · 请选择终点` : '选择一个空闲孔位开始接线。'}<br>按 Esc 取消接线。</div>${draft ? btn('cancel-draft', '取消当前导线', 'wide') : '<p class="muted small">连接芯片时，选择与引脚相连的同组空闲孔。</p>'}`,
       );
     else if (tool === 'label')
       html = panelSection(
@@ -538,13 +540,13 @@ namespace Bread {
       const c = obj as Part;
       html = panelSection(
         '元件属性',
-        `<div class="endpoint-list"><div class="endpoint"><span>引脚 1</span><code>${esc(c.from.hole)}</code></div><div class="endpoint"><span>引脚 2</span><code>${esc(c.to.hole)}</code></div></div>${inputField('selected-part-label', '标注（可留空）', c.label, 120)}<div class="pin-summary">标注随元件移动。</div><div class="panel-actions">${draft ? btn('cancel-draft', '取消修改', 'wide') : btn('delete', '删除', 'danger', 'trash')}</div>`,
+        `<div class="endpoint-list"><div class="endpoint"><span>引脚 1</span><code>${esc(holeName(c.from))}</code></div><div class="endpoint"><span>引脚 2</span><code>${esc(holeName(c.to))}</code></div></div>${inputField('selected-part-label', '标注（可留空）', c.label, 120)}<div class="pin-summary">标注随元件移动。</div><div class="panel-actions">${draft ? btn('cancel-draft', '取消修改', 'wide') : btn('delete', '删除', 'danger', 'trash')}</div>`,
       );
     } else if (selection?.type === 'wire' && obj) {
       const w = obj as Wire;
       html = panelSection(
         '导线属性',
-        `<div class="endpoint-list"><div class="endpoint"><span>起点</span><code>${esc(w.from.hole)}</code></div><div class="endpoint"><span>终点</span><code>${esc(w.to.hole)}</code></div></div><div class="field-label">颜色</div>${colorPicker(w.color, 'wire-selected')}<div class="pin-summary">第 ${(derived.layers.get(w.id) ?? 0) + 1} 层</div><div class="panel-actions">${draft ? btn('cancel-draft', '取消修改', 'wide') : btn('delete', '删除', 'danger', 'trash')}</div>`,
+        `<div class="endpoint-list"><div class="endpoint"><span>起点</span><code>${esc(holeName(w.from))}</code></div><div class="endpoint"><span>终点</span><code>${esc(holeName(w.to))}</code></div></div><div class="field-label">颜色</div>${colorPicker(w.color, 'wire-selected')}<div class="pin-summary">第 ${(derived.layers.get(w.id) ?? 0) + 1} 层</div><div class="panel-actions">${draft ? btn('cancel-draft', '取消修改', 'wide') : btn('delete', '删除', 'danger', 'trash')}</div>`,
       );
     } else if (selection?.type === 'label' && obj) {
       const l = obj as Label;
@@ -681,11 +683,9 @@ namespace Bread {
     }
     if (!allowedHole(h.ref)) {
       notify(
-        draft?.kind === 'part' && h.ref.board !== draft.fixed.board
-          ? '请选择同一块面包板的孔位'
-          : draft && refKey(h.ref) === refKey(draft.fixed)
-            ? '请选择另一个孔位'
-            : '此孔位已占用，请选择其他空闲孔',
+        draft && refKey(h.ref) === refKey(draft.fixed)
+          ? '请选择另一个孔位'
+          : '此孔位已占用，请选择其他空闲孔',
         'error',
       );
       return;

@@ -132,4 +132,38 @@ with sync_playwright() as pw:
     assert not errors, errors
     print('Cross-project chip labels, split rails and save from text input passed')
     print('Native project history, recovery copies, reload, unsaved sessions and deletion passed')
+
+    # The first column on each board has the same hole names.
+    loc('#new-project').click()
+    page.keyboard.press('b')
+    loc('[data-action=add-board]').click()
+    right = float(loc('#scene [data-type=board]').nth(1).locator('.board-index').first.get_attribute('x'))
+    for key, row, name in [('w', 0, 'A1'), ('p', 2, 'C1')]:
+        page.keyboard.press(key)
+        page.mouse.click(*pt(0, row))
+        page.mouse.move(*pt(right, row))
+        assert f'2 号板 · {name}' in loc('#hole-info').inner_text()
+        page.mouse.click(*pt(right, row))
+        page.keyboard.press('v')
+        page.mouse.click(*pt(right / 2, row))
+        assert loc('.endpoint code').all_inner_texts() == [f'1 号板 · {name}', f'2 号板 · {name}']
+
+    def change_end(x, y):
+        page.mouse.dblclick(*pt(x, y))
+        assert loc('#status-text').inner_text() == '正在更改端点'
+
+    change_end(right, 2)
+    page.mouse.click(*pt(1, 2))
+    assert loc('.endpoint code').all_inner_texts() == ['1 号板 · C1', '1 号板 · C2']
+    change_end(1, 2)
+    page.mouse.click(*pt(right, 0))
+    assert '占用' in loc('#toast').inner_text()
+    page.mouse.click(*pt(right, 2))
+    save()
+    page.reload()
+    assert loc('#scene [data-type=wire]').count() == 1
+    page.mouse.click(*pt(right / 2, 2))
+    assert loc('.endpoint code').all_inner_texts() == ['1 号板 · C1', '2 号板 · C1']
+    assert not errors, errors
+    print('Cross-board wiring, two-pin placement, reattachment and reload passed')
     browser.close()

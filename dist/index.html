@@ -447,7 +447,7 @@ dialog .wide{margin-top:16px;}
 <dialog id="help-dialog"><div class="dialog-head"><h2>帮助与设置</h2><button class="icon-button" id="help-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
 <div class="help-tabs segmented"><button class="active" data-help-tab="settings">设置</button><button data-help-tab="tutorial">使用教程</button><button data-help-tab="about">关于</button></div>
 <div data-help-page="settings"><div class="settings-section"><h3>外观</h3><label class="setting-row" for="theme-choice"><span>主题<small>不影响导出的接线示意图</small></span><select id="theme-choice"><option value="light">浅色</option><option value="dark">深色</option></select></label></div><div class="settings-section"><h3>工程保存</h3><label class="setting-row" for="autosave-toggle"><span>自动保存<small>编辑时更新当前浏览器中的草稿</small></span><input id="autosave-toggle" type="checkbox" class="toggle"></label><div class="setting-row"><span>手动保存<small>更新当前工程，保留最近 10 个版本</small></span><button class="button" id="save-now">保存草稿</button></div><div class="setting-row"><span>恢复草稿<small>载入上次保存的工程</small></span><button class="button" id="restore-draft">恢复</button></div><p class="muted small">在「我的工程」切换草稿或恢复历史版本。请导出 JSON 备份。</p></div></div>
-<div data-help-page="tutorial" hidden><p class="muted">按 W 选择导线，依次点击两个空闲孔位即可接线。</p><div class="shortcut-grid"><span>选择 / 面包板 / 芯片 / 元件</span><span><kbd>V</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>P</kbd></span><span>导线 / 标注</span><span><kbd>W</kbd> <kbd>T</kbd></span><span>放置元件</span><span>点击同一块板上的两个空闲孔</span><span>重新选孔</span><span>选中导线或元件，双击端点后点新孔</span><span>多选 / 框选</span><span>Shift + 单击 / 拖动</span><span>复制 / 粘贴</span><span>Ctrl+C / Ctrl+V，点击放置</span><span>保存当前工程</span><span>Ctrl+S</span><span>图层与布线</span><span>左栏「图层」</span><span>取消接线 / 修改</span><span><kbd>Esc</kbd></span><span>平移 / 缩放</span><span><kbd>Space</kbd> + 拖动 / 滚轮</span><span>旋转芯片 / 删除</span><span><kbd>R</kbd> / <kbd>Delete</kbd></span><span>撤销 / 重做</span><span><kbd>Ctrl Z</kbd> / <kbd>Ctrl Shift Z</kbd></span></div><p class="muted small">悬停查看同组孔位。青色表示空闲，橙色表示占用。</p></div>
+<div data-help-page="tutorial" hidden><p class="muted">按 W 选择导线，依次点击两个空闲孔位即可接线，支持跨板连接。</p><div class="shortcut-grid"><span>选择 / 面包板 / 芯片 / 元件</span><span><kbd>V</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>P</kbd></span><span>导线 / 标注</span><span><kbd>W</kbd> <kbd>T</kbd></span><span>放置元件</span><span>点击两个空闲孔，可跨板放置</span><span>重新选孔</span><span>选中导线或元件，双击端点后点新孔</span><span>多选 / 框选</span><span>Shift + 单击 / 拖动</span><span>复制 / 粘贴</span><span>Ctrl+C / Ctrl+V，点击放置</span><span>保存当前工程</span><span>Ctrl+S</span><span>图层与布线</span><span>左栏「图层」</span><span>取消接线 / 修改</span><span><kbd>Esc</kbd></span><span>平移 / 缩放</span><span><kbd>Space</kbd> + 拖动 / 滚轮</span><span>旋转芯片 / 删除</span><span><kbd>R</kbd> / <kbd>Delete</kbd></span><span>撤销 / 重做</span><span><kbd>Ctrl Z</kbd> / <kbd>Ctrl Shift Z</kbd></span></div><p class="muted small">悬停查看同组孔位。青色表示空闲，橙色表示占用。</p></div>
 <div data-help-page="about" hidden><div class="about-title"><svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4"><use href="#i-board"/></svg><div><h3>Bread <small>v0.1.2</small></h3><p class="muted">离线面包板接线图编辑器</p></div></div><a href="https://github.com/bryobryo/Bread" target="_blank" rel="noopener noreferrer">在 GitHub 查看源码和使用说明 ↗</a></div>
 <button class="button wide" id="help-ok">关闭</button></dialog>
 <script>"use strict";
@@ -630,11 +630,12 @@ var Bread;
         return null;
     }
     Bread.canPlace = canPlace;
+    function validEndpoints(p, { from, to }) {
+        return !!hole(p, from) && !!hole(p, to) && Bread.refKey(from) !== Bread.refKey(to);
+    }
     function partError(p, c) {
-        if (!hole(p, c.from) || !hole(p, c.to) || Bread.refKey(c.from) === Bread.refKey(c.to))
+        if (!validEndpoints(p, c))
             return '元件需要两个不同的有效孔位';
-        if (c.from.board !== c.to.board)
-            return '两引脚元件必须位于同一块面包板';
         const used = occupied(p, c.id);
         if (used.has(Bread.refKey(c.from)) || used.has(Bread.refKey(c.to)))
             return '元件引脚孔位已占用';
@@ -988,23 +989,10 @@ var Bread;
                 used.add(k);
             }
         }
-        for (const c of p.components) {
-            if (!hole(p, c.from) ||
-                !hole(p, c.to) ||
-                c.from.board !== c.to.board ||
-                Bread.refKey(c.from) === Bread.refKey(c.to))
-                fail('两引脚元件端点无效：' + c.id);
-            for (const r of [c.from, c.to]) {
-                const k = Bread.refKey(r);
-                if (used.has(k))
-                    fail('重复占用孔位：' + k);
-                used.add(k);
-            }
-        }
-        for (const w of p.wires) {
-            if (!hole(p, w.from) || !hole(p, w.to) || Bread.refKey(w.from) === Bread.refKey(w.to))
-                fail('导线端点无效：' + w.id);
-            for (const r of [w.from, w.to]) {
+        for (const item of [...p.components, ...p.wires]) {
+            if (!validEndpoints(p, item))
+                fail(('color' in item ? '导线' : '两引脚元件') + '端点无效：' + item.id);
+            for (const r of [item.from, item.to]) {
                 const k = Bread.refKey(r);
                 if (used.has(k))
                     fail('重复占用孔位：' + k);
@@ -1729,9 +1717,14 @@ var Bread;
                 : wireColor;
     }
     function allowedHole(ref) {
-        return ((!used.has(Bread.refKey(ref)) || used.get(Bread.refKey(ref)) === draft?.replace) &&
-            (!draft || Bread.refKey(ref) !== Bread.refKey(draft.fixed)) &&
-            (!draft || draft.kind !== 'part' || ref.board === draft.fixed.board));
+        const key = Bread.refKey(ref);
+        return (!used.has(key) || used.get(key) === draft?.replace) && (!draft || key !== Bread.refKey(draft.fixed));
+    }
+    function holeName(ref) {
+        if (project.boards.length === 1)
+            return ref.hole;
+        const number = project.boards.findIndex((b) => b.id === ref.board) + 1;
+        return `${number} 号板 · ${ref.hole}`;
     }
     function highlightNet() {
         const hit = lastPointer && !drag && !pasting && tool !== 'board' && tool !== 'label' ? nearest(lastPointer) : null;
@@ -1755,7 +1748,7 @@ var Bread;
             return `<circle cx="${h.p[0]}" cy="${h.p[1]}" r="${h === hit.hole ? 0.4 : 0.31}" fill="${color}" fill-opacity=".19" stroke="${color}" stroke-width=".065" ${busy ? 'stroke-dasharray=".13 .06"' : ''}/>`;
         })
             .join('');
-        $('hole-info').textContent = `${hit.hole.id} · 同组 ${holes.length} 孔 · 空闲 ${free}`;
+        $('hole-info').textContent = `${holeName(hit.ref)} · 同组 ${holes.length} 孔 · 空闲 ${free}`;
     }
     function renderOverlay() {
         highlightNet();
@@ -1884,9 +1877,9 @@ var Bread;
         else if (tool === 'chip')
             html = panelSection('芯片 / 排针', componentFields(chipDraft));
         else if (tool === 'part')
-            html = panelSection('两引脚元件', `${inputField('part-label', '标注（可留空）', partLabel, 120)}<div class="part-preview"><svg viewBox="0 0 160 46"><path d="M12 23H148" stroke="currentColor" stroke-width="2"/><rect x="58" y="13" width="44" height="20" rx="2" fill="var(--paper)" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="23" r="3"/><circle cx="148" cy="23" r="3"/></svg></div><div class="pin-summary">${draft ? '已选起点 ' + Bread.esc(draft.fixed.hole) + '，请选择第二个孔位。' : '点击同一面包板上的两个空闲孔位。'}</div>${draft ? btn('cancel-draft', '取消', 'wide') : ''}`);
+            html = panelSection('两引脚元件', `${inputField('part-label', '标注（可留空）', partLabel, 120)}<div class="part-preview"><svg viewBox="0 0 160 46"><path d="M12 23H148" stroke="currentColor" stroke-width="2"/><rect x="58" y="13" width="44" height="20" rx="2" fill="var(--paper)" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="23" r="3"/><circle cx="148" cy="23" r="3"/></svg></div><div class="pin-summary">${draft ? '已选起点 ' + Bread.esc(holeName(draft.fixed)) + '，请选择第二个孔位。' : '依次点击两个空闲孔位，可跨板放置。'}</div>${draft ? btn('cancel-draft', '取消', 'wide') : ''}`);
         else if (tool === 'wire')
-            html = panelSection('绘制导线', `<div class="field-label">导线颜色</div>${colorPicker(wireColor, 'wire')}<div class="pin-summary" style="margin-top:12px">${draft ? `起点 <b>${Bread.esc(draft.fixed.hole)}</b> · 请选择终点` : '选择一个空闲孔位开始接线。'}<br>按 Esc 取消接线。</div>${draft ? btn('cancel-draft', '取消当前导线', 'wide') : '<p class="muted small">连接芯片时，选择与引脚相连的同组空闲孔。</p>'}`);
+            html = panelSection('绘制导线', `<div class="field-label">导线颜色</div>${colorPicker(wireColor, 'wire')}<div class="pin-summary" style="margin-top:12px">${draft ? `起点 <b>${Bread.esc(holeName(draft.fixed))}</b> · 请选择终点` : '选择一个空闲孔位开始接线。'}<br>按 Esc 取消接线。</div>${draft ? btn('cancel-draft', '取消当前导线', 'wide') : '<p class="muted small">连接芯片时，选择与引脚相连的同组空闲孔。</p>'}`);
         else if (tool === 'label')
             html = panelSection('文字标注', `${inputField('label-text', '内容', labelDraft.text)}${numField('label-size', '字号（网格单位）', labelDraft.size, 0.35, 3, 0.05)}<div class="field-label">颜色</div>${colorPicker(labelDraft.color, 'label')}<p class="muted small" style="margin-top:12px">点击画布放置文字；选择工具可移动标注。</p>`);
         else if (selection?.type === 'board' && obj) {
@@ -1901,11 +1894,11 @@ var Bread;
         }
         else if (selection?.type === 'part' && obj) {
             const c = obj;
-            html = panelSection('元件属性', `<div class="endpoint-list"><div class="endpoint"><span>引脚 1</span><code>${Bread.esc(c.from.hole)}</code></div><div class="endpoint"><span>引脚 2</span><code>${Bread.esc(c.to.hole)}</code></div></div>${inputField('selected-part-label', '标注（可留空）', c.label, 120)}<div class="pin-summary">标注随元件移动。</div><div class="panel-actions">${draft ? btn('cancel-draft', '取消修改', 'wide') : btn('delete', '删除', 'danger', 'trash')}</div>`);
+            html = panelSection('元件属性', `<div class="endpoint-list"><div class="endpoint"><span>引脚 1</span><code>${Bread.esc(holeName(c.from))}</code></div><div class="endpoint"><span>引脚 2</span><code>${Bread.esc(holeName(c.to))}</code></div></div>${inputField('selected-part-label', '标注（可留空）', c.label, 120)}<div class="pin-summary">标注随元件移动。</div><div class="panel-actions">${draft ? btn('cancel-draft', '取消修改', 'wide') : btn('delete', '删除', 'danger', 'trash')}</div>`);
         }
         else if (selection?.type === 'wire' && obj) {
             const w = obj;
-            html = panelSection('导线属性', `<div class="endpoint-list"><div class="endpoint"><span>起点</span><code>${Bread.esc(w.from.hole)}</code></div><div class="endpoint"><span>终点</span><code>${Bread.esc(w.to.hole)}</code></div></div><div class="field-label">颜色</div>${colorPicker(w.color, 'wire-selected')}<div class="pin-summary">第 ${(derived.layers.get(w.id) ?? 0) + 1} 层</div><div class="panel-actions">${draft ? btn('cancel-draft', '取消修改', 'wide') : btn('delete', '删除', 'danger', 'trash')}</div>`);
+            html = panelSection('导线属性', `<div class="endpoint-list"><div class="endpoint"><span>起点</span><code>${Bread.esc(holeName(w.from))}</code></div><div class="endpoint"><span>终点</span><code>${Bread.esc(holeName(w.to))}</code></div></div><div class="field-label">颜色</div>${colorPicker(w.color, 'wire-selected')}<div class="pin-summary">第 ${(derived.layers.get(w.id) ?? 0) + 1} 层</div><div class="panel-actions">${draft ? btn('cancel-draft', '取消修改', 'wide') : btn('delete', '删除', 'danger', 'trash')}</div>`);
         }
         else if (selection?.type === 'label' && obj) {
             const l = obj;
@@ -2033,11 +2026,9 @@ var Bread;
             return;
         }
         if (!allowedHole(h.ref)) {
-            notify(draft?.kind === 'part' && h.ref.board !== draft.fixed.board
-                ? '请选择同一块面包板的孔位'
-                : draft && Bread.refKey(h.ref) === Bread.refKey(draft.fixed)
-                    ? '请选择另一个孔位'
-                    : '此孔位已占用，请选择其他空闲孔', 'error');
+            notify(draft && Bread.refKey(h.ref) === Bread.refKey(draft.fixed)
+                ? '请选择另一个孔位'
+                : '此孔位已占用，请选择其他空闲孔', 'error');
             return;
         }
         if (!draft) {
