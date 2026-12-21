@@ -33,6 +33,45 @@ with sync_playwright() as pw:
         page.keyboard.press('Control+s')
         assert '已' in loc('#save-indicator').inner_text()
 
+    def wheel(dx, dy, modifier=None):
+        before = loc('#canvas').get_attribute('viewBox')
+        if modifier:
+            page.keyboard.down(modifier)
+        page.mouse.wheel(dx, dy)
+        page.wait_for_function("old => document.querySelector('#canvas').getAttribute('viewBox') !== old",
+                               arg=before)
+        if modifier:
+            page.keyboard.up(modifier)
+
+    # A stationary cursor should pick up a new hole as the board scrolls below it.
+    page.keyboard.press('w')
+    page.mouse.click(*pt(0, 0))
+    x, y = pt(2, 0)
+    page.mouse.move(x, y)
+    wheel(0, round(pt(2, 2)[1] - y))
+    assert loc('#zoom-value').inner_text() == '100%'
+    assert loc('#hole-info').inner_text().startswith('C3 ')
+    assert loc('#overlay path.wire-core').get_attribute('d') == 'M0,0 L2,2'
+    wheel(0, round(pt(4, 2)[0] - x), 'Shift')
+    assert loc('#hole-info').inner_text().startswith('C5 ')
+    assert loc('#overlay path.wire-core').get_attribute('d') == 'M0,0 L4,2'
+    wheel(0, -120, 'Control')
+    assert int(loc('#zoom-value').inner_text().strip('%')) > 100
+    ax, ay = pt(4, 2)
+    assert abs(ax - x) < 1 and abs(ay - y) < 1
+    wheel(0, 120, 'Control')
+    assert loc('#zoom-value').inner_text() == '100%'
+    page.keyboard.press('f')
+    assert abs(pt(2, 0)[0] - x) < 0.1 and abs(pt(2, 0)[1] - y) < 0.1
+    assert loc('#overlay path.wire-core').get_attribute('d') == 'M0,0 L2,0'
+    page.keyboard.press('=')
+    assert loc('#zoom-value').inner_text() == '120%'
+    page.keyboard.press('-')
+    assert loc('#overlay path.wire-core').get_attribute('d') == 'M0,0 L2,0'
+    page.keyboard.press('Escape')
+    page.keyboard.press('v')
+    print('Wheel scrolling, wire preview and cursor-centered zoom passed')
+
     page.mouse.move(*pt(5, 1))
     assert loc('#net-highlight circle').count() == 5
     assert loc('#net-highlight circle[stroke-dasharray]').count() == 2

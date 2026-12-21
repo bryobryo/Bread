@@ -433,8 +433,8 @@ dialog .wide{margin-top:16px;}
       <stop stop-color="#202d37"/><stop offset="1" stop-color="#0f1823"/>
     </linearGradient>
     </defs><rect id="grid-bg" fill="url(#grid)" pointer-events="none"/><g id="scene"></g><g id="net-highlight" pointer-events="none"></g><g id="overlay" pointer-events="none"></g></svg>
-    <div class="canvas-top"><div class="mode-chip"><span id="mode-icon"></span><div><strong id="mode-name">选择</strong><small id="mode-hint">选择对象，滚轮缩放 · 空格拖动平移</small></div></div><div id="view-chip" class="view-chip"></div></div>
-    <div class="canvas-bottom"><div class="zoom-control"><button id="zoom-out" title="缩小"><svg><use href="#i-minus"/></svg></button><button id="zoom-value" title="适应画布">100%</button><button id="zoom-in" title="放大"><svg><use href="#i-plus"/></svg></button><span class="separator"></span><button id="fit" title="适应全部对象"><svg><use href="#i-fit"/></svg></button></div></div>
+    <div class="canvas-top"><div class="mode-chip"><span id="mode-icon"></span><div><strong id="mode-name">选择</strong><small id="mode-hint">滚轮上下移动 · Ctrl + 滚轮缩放 · 空格拖动平移</small></div></div><div id="view-chip" class="view-chip"></div></div>
+    <div class="canvas-bottom"><div class="zoom-control"><button id="zoom-out" title="缩小 (-)"><svg><use href="#i-minus"/></svg></button><button id="zoom-value" title="适应画布">100%</button><button id="zoom-in" title="放大 (+)"><svg><use href="#i-plus"/></svg></button><span class="separator"></span><button id="fit" title="适应全部对象 (F)"><svg><use href="#i-fit"/></svg></button></div></div>
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
 </div>
@@ -447,7 +447,7 @@ dialog .wide{margin-top:16px;}
 <dialog id="help-dialog"><div class="dialog-head"><h2>帮助与设置</h2><button class="icon-button" id="help-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
 <div class="help-tabs segmented"><button class="active" data-help-tab="settings">设置</button><button data-help-tab="tutorial">使用教程</button><button data-help-tab="about">关于</button></div>
 <div data-help-page="settings"><div class="settings-section"><h3>外观</h3><label class="setting-row" for="theme-choice"><span>主题<small>不影响导出的接线示意图</small></span><select id="theme-choice"><option value="light">浅色</option><option value="dark">深色</option></select></label></div><div class="settings-section"><h3>工程保存</h3><label class="setting-row" for="autosave-toggle"><span>自动保存<small>编辑时更新当前浏览器中的草稿</small></span><input id="autosave-toggle" type="checkbox" class="toggle"></label><div class="setting-row"><span>手动保存<small>更新当前工程，保留最近 10 个版本</small></span><button class="button" id="save-now">保存草稿</button></div><div class="setting-row"><span>恢复草稿<small>载入上次保存的工程</small></span><button class="button" id="restore-draft">恢复</button></div><p class="muted small">在「我的工程」切换草稿或恢复历史版本。请导出 JSON 备份。</p></div></div>
-<div data-help-page="tutorial" hidden><p class="muted">按 W 选择导线，依次点击两个空闲孔位即可接线，支持跨板连接。</p><div class="shortcut-grid"><span>选择 / 面包板 / 芯片 / 元件</span><span><kbd>V</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>P</kbd></span><span>导线 / 标注</span><span><kbd>W</kbd> <kbd>T</kbd></span><span>放置元件</span><span>点击两个空闲孔，可跨板放置</span><span>重新选孔</span><span>选中导线或元件，双击端点后点新孔</span><span>多选 / 框选</span><span>Shift + 单击 / 拖动</span><span>复制 / 粘贴</span><span>Ctrl+C / Ctrl+V，点击放置</span><span>保存当前工程</span><span>Ctrl+S</span><span>图层与布线</span><span>左栏「图层」</span><span>取消接线 / 修改</span><span><kbd>Esc</kbd></span><span>平移 / 缩放</span><span><kbd>Space</kbd> + 拖动 / 滚轮</span><span>旋转芯片 / 删除</span><span><kbd>R</kbd> / <kbd>Delete</kbd></span><span>撤销 / 重做</span><span><kbd>Ctrl Z</kbd> / <kbd>Ctrl Shift Z</kbd></span></div><p class="muted small">悬停查看同组孔位。青色表示空闲，橙色表示占用。</p></div>
+<div data-help-page="tutorial" hidden><p class="muted">按 W 选择导线，依次点击两个空闲孔位即可接线，支持跨板连接。</p><div class="shortcut-grid"><span>选择 / 面包板 / 芯片 / 元件</span><span><kbd>V</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>P</kbd></span><span>导线 / 标注</span><span><kbd>W</kbd> <kbd>T</kbd></span><span>放置元件</span><span>点击两个空闲孔，可跨板放置</span><span>重新选孔</span><span>选中导线或元件，双击端点后点新孔</span><span>多选 / 框选</span><span>Shift + 单击 / 拖动</span><span>复制 / 粘贴</span><span>Ctrl+C / Ctrl+V，点击放置</span><span>保存当前工程</span><span>Ctrl+S</span><span>图层与布线</span><span>左栏「图层」</span><span>取消接线 / 修改</span><span><kbd>Esc</kbd></span><span>上下 / 左右滚动</span><span>滚轮 / Shift + 滚轮</span><span>缩放画布</span><span>Ctrl + 滚轮或 <kbd>+</kbd> / <kbd>-</kbd></span><span>平移 / 显示全部</span><span>空格 + 拖动 / <kbd>F</kbd></span><span>旋转芯片 / 删除</span><span><kbd>R</kbd> / <kbd>Delete</kbd></span><span>撤销 / 重做</span><span><kbd>Ctrl Z</kbd> / <kbd>Ctrl Shift Z</kbd></span></div><p class="muted small">悬停查看同组孔位。青色表示空闲，橙色表示占用。</p></div>
 <div data-help-page="about" hidden><div class="about-title"><svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4"><use href="#i-board"/></svg><div><h3>Bread <small>v0.1.2</small></h3><p class="muted">离线面包板接线图编辑器</p></div></div><a href="https://github.com/bryobryo/Bread" target="_blank" rel="noopener noreferrer">在 GitHub 查看源码和使用说明 ↗</a></div>
 <button class="button wide" id="help-ok">关闭</button></dialog>
 <script>"use strict";
@@ -1415,7 +1415,7 @@ var Bread;
     const stage = $('stage'), panel = $('inspector'), panelBody = $('inspector-content');
     const icons = (name) => `<svg class="inline-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
     const tools = [
-        { key: 'select', name: '选择', shortcut: 'V', hint: '选择或拖动对象 · 空格拖动平移' },
+        { key: 'select', name: '选择', shortcut: 'V', hint: '滚轮上下移动 · Ctrl + 滚轮缩放 · 空格拖动平移' },
         { key: 'board', name: '面包板', shortcut: 'B', hint: '设置尺寸，点击画布放置面包板' },
         { key: 'chip', name: '芯片', shortcut: 'C', hint: '点击有效孔位放置封装 · R 旋转' },
         { key: 'part', name: '元件', shortcut: 'P', hint: '点击两个空闲孔位放置两引脚元件' },
@@ -1667,9 +1667,25 @@ var Bread;
     function fit() {
         const b = Bread.bounds(project), w = stage.clientWidth, h = stage.clientHeight;
         const s = Math.max(0.8, Math.min((w - 100) / b.w, (h - 130) / b.h, 40));
-        camera = { x: b.x + b.w / 2, y: b.y + b.h / 2, scale: s };
         fitScale = s;
+        setView({ x: b.x + b.w / 2, y: b.y + b.h / 2, scale: s });
+    }
+    function setPointer(p) {
+        lastPointer = p;
+        $('pointer-pos').textContent = `X ${p[0].toFixed(1)} · Y ${p[1].toFixed(1)}`;
+    }
+    function setView(next) {
+        // Keep the preview under a stationary cursor when zooming or fitting the view.
+        if (lastPointer) {
+            const ratio = camera.scale / next.scale;
+            setPointer([
+                next.x + (lastPointer[0] - camera.x) * ratio,
+                next.y + (lastPointer[1] - camera.y) * ratio,
+            ]);
+        }
+        camera = next;
         updateCamera();
+        renderOverlay();
     }
     function updateCamera() {
         const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
@@ -1690,16 +1706,10 @@ var Bread;
         ];
     }
     const nearest = (pt) => Bread.nearestHole(project, pt);
-    function zoom(f, p) {
-        const n = Math.max(0.8, Math.min(140, camera.scale * f));
-        if (p) {
-            const r = camera.scale / n;
-            camera.x = p[0] + (camera.x - p[0]) * r;
-            camera.y = p[1] + (camera.y - p[1]) * r;
-        }
-        camera.scale = n;
-        updateCamera();
-        renderOverlay();
+    function zoom(f, [x, y] = [camera.x, camera.y]) {
+        const scale = Math.max(0.8, Math.min(140, camera.scale * f));
+        const ratio = camera.scale / scale;
+        setView({ x: x + (camera.x - x) * ratio, y: y + (camera.y - y) * ratio, scale });
     }
     function renderScene(p = project, lay = p === project ? derived : Bread.layout(p, view.route)) {
         sceneEl.innerHTML = Bread.scene(p, {
@@ -2426,17 +2436,17 @@ var Bread;
             svg.setPointerCapture(e.pointerId);
         }
     });
-    svg.addEventListener('pointermove', (e) => {
+    function movePointer(e) {
+        if (drag?.kind === 'pan') {
+            camera.x = drag.cam.x - (e.clientX - drag.sx) / camera.scale;
+            camera.y = drag.cam.y - (e.clientY - drag.sy) / camera.scale;
+            updateCamera();
+        }
         const p = world(e);
-        lastPointer = p;
-        $('pointer-pos').textContent = `X ${p[0].toFixed(1)} · Y ${p[1].toFixed(1)}`;
+        setPointer(p);
         if (drag) {
-            if (drag.kind === 'pan') {
-                camera.x = drag.cam.x - (e.clientX - drag.sx) / camera.scale;
-                camera.y = drag.cam.y - (e.clientY - drag.sy) / camera.scale;
-                updateCamera();
+            if (drag.kind === 'pan')
                 return;
-            }
             if (drag.kind === 'box') {
                 renderOverlay();
                 return;
@@ -2468,7 +2478,8 @@ var Bread;
             renderOverlay();
         else
             highlightNet();
-    });
+    }
+    svg.addEventListener('pointermove', movePointer);
     svg.addEventListener('dblclick', (e) => {
         if (tool !== 'select' || draft || (selection?.type !== 'wire' && selection?.type !== 'part'))
             return;
@@ -2518,7 +2529,25 @@ var Bread;
     svg.addEventListener('contextmenu', (e) => e.preventDefault());
     svg.addEventListener('wheel', (e) => {
         e.preventDefault();
-        zoom(Math.exp(-e.deltaY * 0.0015), world(e));
+        if (drag?.kind === 'pan')
+            return;
+        // Wheel deltas may be expressed in pixels, lines or pages.
+        const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+        const page = e.deltaMode === WheelEvent.DOM_DELTA_PAGE;
+        const dx = e.deltaX * (page ? stage.clientWidth : unit);
+        const dy = e.deltaY * (page ? stage.clientHeight : unit);
+        if (e.ctrlKey || e.metaKey) {
+            lastPointer = world(e);
+            zoom(Math.exp(-dy * 0.0015), lastPointer);
+            return;
+        }
+        const horizontal = e.shiftKey && !dx;
+        camera.x += (horizontal ? dy : dx) / camera.scale;
+        if (!horizontal)
+            camera.y += dy / camera.scale;
+        updateCamera();
+        // Scrolling changes the hole under a stationary cursor.
+        movePointer(e);
     }, { passive: false });
     $('tools').addEventListener('click', (e) => {
         const b = e.target.closest('[data-tool]');

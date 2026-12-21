@@ -12,7 +12,7 @@ namespace Bread {
   const icons = (name: string) =>
     `<svg class="inline-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const tools: { key: Tool; name: string; shortcut: string; hint: string }[] = [
-    { key: 'select', name: '选择', shortcut: 'V', hint: '选择或拖动对象 · 空格拖动平移' },
+    { key: 'select', name: '选择', shortcut: 'V', hint: '滚轮上下移动 · Ctrl + 滚轮缩放 · 空格拖动平移' },
     { key: 'board', name: '面包板', shortcut: 'B', hint: '设置尺寸，点击画布放置面包板' },
     { key: 'chip', name: '芯片', shortcut: 'C', hint: '点击有效孔位放置封装 · R 旋转' },
     { key: 'part', name: '元件', shortcut: 'P', hint: '点击两个空闲孔位放置两引脚元件' },
@@ -280,9 +280,25 @@ namespace Bread {
       w = stage.clientWidth,
       h = stage.clientHeight;
     const s = Math.max(0.8, Math.min((w - 100) / b.w, (h - 130) / b.h, 40));
-    camera = { x: b.x + b.w / 2, y: b.y + b.h / 2, scale: s };
     fitScale = s;
+    setView({ x: b.x + b.w / 2, y: b.y + b.h / 2, scale: s });
+  }
+  function setPointer(p: Point) {
+    lastPointer = p;
+    $('pointer-pos').textContent = `X ${p[0].toFixed(1)} · Y ${p[1].toFixed(1)}`;
+  }
+  function setView(next: Camera) {
+    // Keep the preview under a stationary cursor when zooming or fitting the view.
+    if (lastPointer) {
+      const ratio = camera.scale / next.scale;
+      setPointer([
+        next.x + (lastPointer[0] - camera.x) * ratio,
+        next.y + (lastPointer[1] - camera.y) * ratio,
+      ]);
+    }
+    camera = next;
     updateCamera();
+    renderOverlay();
   }
   function updateCamera() {
     const w = stage.clientWidth || 1,
@@ -306,16 +322,10 @@ namespace Bread {
     ];
   }
   const nearest = (pt: Point) => nearestHole(project, pt);
-  function zoom(f: number, p?: Point) {
-    const n = Math.max(0.8, Math.min(140, camera.scale * f));
-    if (p) {
-      const r = camera.scale / n;
-      camera.x = p[0] + (camera.x - p[0]) * r;
-      camera.y = p[1] + (camera.y - p[1]) * r;
-    }
-    camera.scale = n;
-    updateCamera();
-    renderOverlay();
+  function zoom(f: number, [x, y]: Point = [camera.x, camera.y]) {
+    const scale = Math.max(0.8, Math.min(140, camera.scale * f));
+    const ratio = camera.scale / scale;
+    setView({ x: x + (camera.x - x) * ratio, y: y + (camera.y - y) * ratio, scale });
   }
   function renderScene(p = project, lay = p === project ? derived : layout(p, view.route)) {
     sceneEl.innerHTML = scene(
@@ -1060,17 +1070,16 @@ namespace Bread {
       svg.setPointerCapture(e.pointerId);
     }
   });
-  svg.addEventListener('pointermove', (e) => {
+  function movePointer(e: MouseEvent) {
+    if (drag?.kind === 'pan') {
+      camera.x = drag.cam.x - (e.clientX - drag.sx) / camera.scale;
+      camera.y = drag.cam.y - (e.clientY - drag.sy) / camera.scale;
+      updateCamera();
+    }
     const p = world(e);
-    lastPointer = p;
-    $('pointer-pos').textContent = `X ${p[0].toFixed(1)} · Y ${p[1].toFixed(1)}`;
+    setPointer(p);
     if (drag) {
-      if (drag.kind === 'pan') {
-        camera.x = drag.cam.x - (e.clientX - drag.sx) / camera.scale;
-        camera.y = drag.cam.y - (e.clientY - drag.sy) / camera.scale;
-        updateCamera();
-        return;
-      }
+      if (drag.kind === 'pan') return;
       if (drag.kind === 'box') {
         renderOverlay();
         return;
@@ -1097,7 +1106,8 @@ namespace Bread {
     }
     if (tool !== 'select' || draft || pasting) renderOverlay();
     else highlightNet();
-  });
+  }
+  svg.addEventListener('pointermove', movePointer);
   svg.addEventListener('dblclick', (e) => {
     if (tool !== 'select' || draft || (selection?.type !== 'wire' && selection?.type !== 'part')) return;
     const handle = (e.target as Element).closest('[data-endpoint]');
@@ -1141,7 +1151,23 @@ namespace Bread {
     'wheel',
     (e) => {
       e.preventDefault();
-      zoom(Math.exp(-e.deltaY * 0.0015), world(e));
+      if (drag?.kind === 'pan') return;
+      // Wheel deltas may be expressed in pixels, lines or pages.
+      const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+      const page = e.deltaMode === WheelEvent.DOM_DELTA_PAGE;
+      const dx = e.deltaX * (page ? stage.clientWidth : unit);
+      const dy = e.deltaY * (page ? stage.clientHeight : unit);
+      if (e.ctrlKey || e.metaKey) {
+        lastPointer = world(e);
+        zoom(Math.exp(-dy * 0.0015), lastPointer);
+        return;
+      }
+      const horizontal = e.shiftKey && !dx;
+      camera.x += (horizontal ? dy : dx) / camera.scale;
+      if (!horizontal) camera.y += dy / camera.scale;
+      updateCamera();
+      // Scrolling changes the hole under a stationary cursor.
+      movePointer(e);
     },
     { passive: false },
   );
