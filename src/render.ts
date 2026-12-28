@@ -41,28 +41,24 @@ namespace Bread {
         s = String.fromCharCode(65 + i);
       o += t(b.x - 0.91, y, s, 0.4, 'class="board-index" fill="#77766d"') + t(b.x + b.columns - 0.1, y, s, 0.4, 'class="board-index" fill="#77766d"');
     }
-    if (b.railHoles) {
-      for (const [pre, y, c] of [
-        ['T+', b.y - 3, '#df5253'],
-        ['T-', b.y - 2, '#4c79bc'],
-        ['B+', b.y + last + 2, '#df5253'],
-        ['B-', b.y + last + 3, '#4c79bc'],
-      ] as [string, number, string][]) {
-        const rail = pre[1] === '+' ? 'rail-positive' : 'rail-negative';
-        const h = holeList.filter((h) => h.id.startsWith(pre));
-        const lineY = y + (pre[1] === '+' ? -0.47 : 0.47);
-        const line = (a: number, z: number) =>
-          `<path d="M${a} ${lineY}H${z}" class="${rail}" stroke="${c}" stroke-width=".085" stroke-linecap="round"/>`;
-        if (b.split && h.length > 1) {
-          const m = Math.ceil(h.length / 2);
-          o +=
-            line(h[0].p[0] - 0.35, h[m - 1].p[0] + 0.22) +
-            line(h[m].p[0] - 0.22, h[h.length - 1].p[0] + 0.35);
-        } else o += line(h[0].p[0] - 0.35, h[h.length - 1].p[0] + 0.35);
+    for (const [prefix, y] of boardRails(b)) {
+      const sign = prefix[1],
+        positive = sign === '+',
+        rail = positive ? 'rail-positive' : 'rail-negative',
+        color = positive ? '#df5253' : '#4c79bc';
+      const h = holeList.filter((h) => h.id.startsWith(prefix));
+      const lineY = y + (positive ? -0.47 : 0.47);
+      const line = (a: number, z: number) =>
+        `<path d="M${a} ${lineY}H${z}" class="${rail}" stroke="${color}" stroke-width=".085" stroke-linecap="round"/>`;
+      if (b.split && h.length > 1) {
+        const m = Math.ceil(h.length / 2);
         o +=
-          t(b.x - 0.91, y, pre[1], 0.57, `class="${rail}" fill="${c}" font-weight="650"`) +
-          t(b.x + b.columns - 0.1, y, pre[1], 0.57, `class="${rail}" fill="${c}" font-weight="650"`);
-      }
+          line(h[0].p[0] - 0.35, h[m - 1].p[0] + 0.22) +
+          line(h[m].p[0] - 0.22, h[h.length - 1].p[0] + 0.35);
+      } else o += line(h[0].p[0] - 0.35, h[h.length - 1].p[0] + 0.35);
+      o +=
+        t(b.x - 0.91, y, sign, 0.57, `class="${rail}" fill="${color}" font-weight="650"`) +
+        t(b.x + b.columns - 0.1, y, sign, 0.57, `class="${rail}" fill="${color}" font-weight="650"`);
     }
     for (const h of holeList) {
       const [x, y] = h.p;

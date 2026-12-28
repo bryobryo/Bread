@@ -475,14 +475,21 @@ var Bread;
             id: Bread.id('b'),
             x,
             y,
-            columns: size === 170 ? 17 : size === 400 ? 30 : 63,
+            columns: size === 170 ? 17 : size === 350 ? 30 : 63,
             rows: 5,
             gap: 3,
-            railHoles: size === 170 ? 0 : size === 400 ? 25 : 50,
+            railHoles: size === 170 ? 0 : size === 350 ? 25 : 50,
             split: false,
         };
     }
     Bread.preset = preset;
+    function boardRails(b) {
+        if (!b.railHoles)
+            return [];
+        const bottom = b.y + 2 * (b.rows - 1) + b.gap;
+        return [['T+', b.y - 3], ['B-', bottom + 3]];
+    }
+    Bread.boardRails = boardRails;
     const holeCache = new WeakMap();
     function boardHoles(b) {
         const key = [b.x, b.y, b.columns, b.rows, b.gap, b.railHoles, b.split].join(',');
@@ -490,7 +497,6 @@ var Bread;
         if (cached?.key === key)
             return cached.holes;
         const h = [];
-        const bottom = 2 * (b.rows - 1) + b.gap;
         for (let r = 0; r < b.rows * 2; r++)
             for (let c = 0; c < b.columns; c++)
                 h.push({
@@ -503,17 +509,12 @@ var Bread;
             const extra = Math.min(groups - 1, b.columns - b.railHoles);
             const span = b.railHoles + extra;
             const start = Math.floor((b.columns - span) / 2);
-            for (const [prefix, y] of [
-                ['T+', -3],
-                ['T-', -2],
-                ['B+', bottom + 2],
-                ['B-', bottom + 3],
-            ]) {
+            for (const [prefix, y] of boardRails(b)) {
                 for (let i = 0; i < b.railHoles; i++) {
                     const c = start + i + Math.min(Math.floor(i / 5), extra);
                     h.push({
                         id: prefix + (i + 1),
-                        p: [b.x + c, b.y + y],
+                        p: [b.x + c, y],
                         net: prefix + (b.split ? (i < Math.ceil(b.railHoles / 2) ? ':1' : ':2') : ''),
                         rail: true,
                     });
@@ -536,11 +537,12 @@ var Bread;
     Bread.boardsOverlap = boardsOverlap;
     function boardBounds(b) {
         const bottom = 2 * (b.rows - 1) + b.gap;
+        const margin = b.railHoles ? 3.8 : 1.5;
         return {
             x: b.x - 1.3,
-            y: b.y - (b.railHoles ? 4.1 : 1.5),
+            y: b.y - margin,
             w: b.columns + 1.6,
-            h: bottom + (b.railHoles ? 8.2 : 3),
+            h: bottom + 2 * margin,
         };
     }
     Bread.boardBounds = boardBounds;
@@ -866,7 +868,7 @@ var Bread;
         return {
             version: 3,
             name: '未命名工程',
-            boards: [preset(400)],
+            boards: [preset(350)],
             chips: [],
             components: [],
             wires: [],
@@ -875,7 +877,7 @@ var Bread;
     }
     Bread.blank = blank;
     function demo() {
-        const b = preset(400);
+        const b = preset(350);
         b.id = 'board-1';
         const ref = (hole) => ({ board: b.id, hole });
         return {
@@ -1029,29 +1031,22 @@ var Bread;
             const y = b.y + (i < b.rows ? i : i - 1 + b.gap), s = String.fromCharCode(65 + i);
             o += t(b.x - 0.91, y, s, 0.4, 'class="board-index" fill="#77766d"') + t(b.x + b.columns - 0.1, y, s, 0.4, 'class="board-index" fill="#77766d"');
         }
-        if (b.railHoles) {
-            for (const [pre, y, c] of [
-                ['T+', b.y - 3, '#df5253'],
-                ['T-', b.y - 2, '#4c79bc'],
-                ['B+', b.y + last + 2, '#df5253'],
-                ['B-', b.y + last + 3, '#4c79bc'],
-            ]) {
-                const rail = pre[1] === '+' ? 'rail-positive' : 'rail-negative';
-                const h = holeList.filter((h) => h.id.startsWith(pre));
-                const lineY = y + (pre[1] === '+' ? -0.47 : 0.47);
-                const line = (a, z) => `<path d="M${a} ${lineY}H${z}" class="${rail}" stroke="${c}" stroke-width=".085" stroke-linecap="round"/>`;
-                if (b.split && h.length > 1) {
-                    const m = Math.ceil(h.length / 2);
-                    o +=
-                        line(h[0].p[0] - 0.35, h[m - 1].p[0] + 0.22) +
-                            line(h[m].p[0] - 0.22, h[h.length - 1].p[0] + 0.35);
-                }
-                else
-                    o += line(h[0].p[0] - 0.35, h[h.length - 1].p[0] + 0.35);
+        for (const [prefix, y] of Bread.boardRails(b)) {
+            const sign = prefix[1], positive = sign === '+', rail = positive ? 'rail-positive' : 'rail-negative', color = positive ? '#df5253' : '#4c79bc';
+            const h = holeList.filter((h) => h.id.startsWith(prefix));
+            const lineY = y + (positive ? -0.47 : 0.47);
+            const line = (a, z) => `<path d="M${a} ${lineY}H${z}" class="${rail}" stroke="${color}" stroke-width=".085" stroke-linecap="round"/>`;
+            if (b.split && h.length > 1) {
+                const m = Math.ceil(h.length / 2);
                 o +=
-                    t(b.x - 0.91, y, pre[1], 0.57, `class="${rail}" fill="${c}" font-weight="650"`) +
-                        t(b.x + b.columns - 0.1, y, pre[1], 0.57, `class="${rail}" fill="${c}" font-weight="650"`);
+                    line(h[0].p[0] - 0.35, h[m - 1].p[0] + 0.22) +
+                        line(h[m].p[0] - 0.22, h[h.length - 1].p[0] + 0.35);
             }
+            else
+                o += line(h[0].p[0] - 0.35, h[h.length - 1].p[0] + 0.35);
+            o +=
+                t(b.x - 0.91, y, sign, 0.57, `class="${rail}" fill="${color}" font-weight="650"`) +
+                    t(b.x + b.columns - 0.1, y, sign, 0.57, `class="${rail}" fill="${color}" font-weight="650"`);
         }
         for (const h of holeList) {
             const [x, y] = h.p;
@@ -1467,7 +1462,7 @@ var Bread;
     const netEl = $('net-highlight');
     let nets = new Map();
     let past = [], future = [], toastTimer = 0, space = false, controlHeld = false;
-    let boardDraft = Bread.preset(400), chipDraft = {
+    let boardDraft = Bread.preset(350), chipDraft = {
         kind: 'dip',
         pins: 14,
         spacing: 3,
@@ -1859,16 +1854,13 @@ var Bread;
     function colorPicker(color, kind) {
         return `<div class="color-grid">${Bread.COLORS.map((c) => `<button class="swatch ${c === color ? 'active' : ''}" style="--swatch:${c}" title="${c}" data-color="${c}" data-color-kind="${kind}" aria-label="${c}">${c === color ? icons('check') : ''}</button>`).join('')}</div><label class="color-custom"><input type="color" id="${kind}-color-custom" value="${color}"><span>自定义颜色 · ${color.toUpperCase()}</span></label>`;
     }
-    function holeCount(b) {
-        return 2 * b.rows * b.columns + 4 * b.railHoles;
-    }
     function boardSummary(b) {
-        const count = holeCount(b);
-        return `${count} 孔 · ${b.columns} 列 · ${b.rows * 2} 行<br>间距 2.54 mm · ${b.railHoles ? '4 条电源轨' : '无电源轨'}`;
+        const rails = Bread.boardRails(b).length;
+        return `${Bread.boardHoles(b).length} 孔 · ${b.columns} 列 · ${b.rows * 2} 行<br>间距 2.54 mm · ${rails ? `${rails} 条电源轨` : '无电源轨'}`;
     }
     function boardFields(b, selected = false) {
-        const count = holeCount(b);
-        return `<div class="preset-grid">${[170, 400, 830].map((n) => `<button data-preset="${n}" class="preset ${count === n ? 'active' : ''}">${n} 孔<small>${n === 170 ? '迷你' : n === 400 ? '半尺寸' : '全尺寸'}</small></button>`).join('')}</div><div class="form-row">${numField('board-cols', '孔列数', b.columns, 4, 100)}${numField('board-rows', '单侧行数', b.rows, 2, 8)}</div><div class="form-row">${numField('board-gap', '凹槽间距', b.gap, 2, 10)}${numField('board-rails', '单条电源轨孔数', b.railHoles, 0, b.columns)}</div>${toggle('board-split', '电源轨分段', b.split)}<div class="pin-summary" style="margin-top:12px">${boardSummary(b)}</div>${selected ? `<div class="panel-actions">${btn('apply-board', '应用参数', 'primary')}${btn('delete', '删除', 'danger', 'trash')}</div>` : `<button class="button primary wide" data-action="add-board">${icons('plus')}添加面包板</button><p class="muted small" style="margin-top:9px">也可点击画布指定位置。</p>`}`;
+        const count = Bread.boardHoles(b).length;
+        return `<div class="preset-grid">${[170, 350, 730].map((n) => `<button data-preset="${n}" class="preset ${count === n ? 'active' : ''}">${n} 孔<small>${n === 170 ? '迷你' : n === 350 ? '半尺寸' : '全尺寸'}</small></button>`).join('')}</div><div class="form-row">${numField('board-cols', '孔列数', b.columns, 4, 100)}${numField('board-rows', '单侧行数', b.rows, 2, 8)}</div><div class="form-row">${numField('board-gap', '凹槽间距', b.gap, 2, 10)}${numField('board-rails', '单条电源轨孔数', b.railHoles, 0, b.columns)}</div>${toggle('board-split', '电源轨分段', b.split)}<div class="pin-summary" style="margin-top:12px">${boardSummary(b)}</div>${selected ? `<div class="panel-actions">${btn('apply-board', '应用参数', 'primary')}${btn('delete', '删除', 'danger', 'trash')}</div>` : `<button class="button primary wide" data-action="add-board">${icons('plus')}添加面包板</button><p class="muted small" style="margin-top:9px">也可点击画布指定位置。</p>`}`;
     }
     let selectedBoardEdit = null;
     function componentFields(c, selected = false) {

@@ -71,17 +71,22 @@ namespace Bread {
     prefix +
     '_' +
     (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 12);
-  export function preset(size: 170 | 400 | 830, x = 0, y = 0): Board {
+  export function preset(size: 170 | 350 | 730, x = 0, y = 0): Board {
     return {
       id: id('b'),
       x,
       y,
-      columns: size === 170 ? 17 : size === 400 ? 30 : 63,
+      columns: size === 170 ? 17 : size === 350 ? 30 : 63,
       rows: 5,
       gap: 3,
-      railHoles: size === 170 ? 0 : size === 400 ? 25 : 50,
+      railHoles: size === 170 ? 0 : size === 350 ? 25 : 50,
       split: false,
     };
+  }
+  export function boardRails(b: Board): [prefix: string, y: number][] {
+    if (!b.railHoles) return [];
+    const bottom = b.y + 2 * (b.rows - 1) + b.gap;
+    return [['T+', b.y - 3], ['B-', bottom + 3]];
   }
   const holeCache = new WeakMap<
     Board,
@@ -92,7 +97,6 @@ namespace Bread {
     const cached = holeCache.get(b);
     if (cached?.key === key) return cached.holes;
     const h: Hole[] = [];
-    const bottom = 2 * (b.rows - 1) + b.gap;
     for (let r = 0; r < b.rows * 2; r++)
       for (let c = 0; c < b.columns; c++)
         h.push({
@@ -105,17 +109,12 @@ namespace Bread {
       const extra = Math.min(groups - 1, b.columns - b.railHoles);
       const span = b.railHoles + extra;
       const start = Math.floor((b.columns - span) / 2);
-      for (const [prefix, y] of [
-        ['T+', -3],
-        ['T-', -2],
-        ['B+', bottom + 2],
-        ['B-', bottom + 3],
-      ] as [string, number][]) {
+      for (const [prefix, y] of boardRails(b)) {
         for (let i = 0; i < b.railHoles; i++) {
           const c = start + i + Math.min(Math.floor(i / 5), extra);
           h.push({
             id: prefix + (i + 1),
-            p: [b.x + c, b.y + y],
+            p: [b.x + c, y],
             net: prefix + (b.split ? (i < Math.ceil(b.railHoles / 2) ? ':1' : ':2') : ''),
             rail: true,
           });
@@ -137,11 +136,12 @@ namespace Bread {
   }
   export function boardBounds(b: Board) {
     const bottom = 2 * (b.rows - 1) + b.gap;
+    const margin = b.railHoles ? 3.8 : 1.5;
     return {
       x: b.x - 1.3,
-      y: b.y - (b.railHoles ? 4.1 : 1.5),
+      y: b.y - margin,
       w: b.columns + 1.6,
-      h: bottom + (b.railHoles ? 8.2 : 3),
+      h: bottom + 2 * margin,
     };
   }
   export function hole(p: Project, r: Ref): Hole | undefined {
@@ -453,7 +453,7 @@ namespace Bread {
     return {
       version: 3,
       name: '未命名工程',
-      boards: [preset(400)],
+      boards: [preset(350)],
       chips: [],
       components: [],
       wires: [],
@@ -461,7 +461,7 @@ namespace Bread {
     };
   }
   export function demo(): Project {
-    const b = preset(400);
+    const b = preset(350);
     b.id = 'board-1';
     const ref = (hole: string): Ref => ({ board: b.id, hole });
     return {

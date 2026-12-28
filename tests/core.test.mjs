@@ -21,18 +21,22 @@ try {
 const Bread = ctx.Bread;
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const p = () => Bread.demo();
-test('presets generate exactly 170/400/830 holes; hole IDs are unique', () => {
-  for (const size of [170, 400, 830]) {
+test('presets generate exactly 170/350/730 holes; hole IDs are unique', () => {
+  for (const size of [170, 350, 730]) {
     const b = Bread.preset(size);
     const hs = Bread.boardHoles(b);
     assert.equal(hs.length, size);
     assert.equal(new Set(hs.map((h) => h.id)).size, size);
     assert.equal(new Set(hs.map((h) => h.p.join(','))).size, size);
+    const railHoles = hs.filter((h) => h.rail);
+    assert.deepEqual([...new Set(railHoles.map((h) => h.net))], size === 170 ? [] : ['T+', 'B-']);
+    const svg = Bread.drawBoard(b);
+    assert.equal((svg.match(/<path [^>]*class="rail-(positive|negative)"/g) ?? []).length, size === 170 ? 0 : 2);
   }
 });
 test('grid picking respects the snap radius, gaps, power rails and moved boards', () => {
   const doc = Bread.blank();
-  const board = Bread.preset(830, -80, -5);
+  const board = Bread.preset(730, -80, -5);
   doc.boards.push(board);
   for (const hole of Bread.boardHoles(board)) {
     const [x, y] = hole.p;
@@ -48,12 +52,20 @@ test('grid picking respects the snap radius, gaps, power rails and moved boards'
   assert.equal(Bread.nearestHole(doc, [60, -5]).ref.board, board.id);
 });
 test('custom geometry and split power rails are represented correctly', () => {
-  const b = { ...Bread.preset(400), columns: 20, rows: 4, gap: 4, railHoles: 12, split: true };
+  const b = { ...Bread.preset(350), columns: 20, rows: 4, gap: 4, railHoles: 12, split: true };
   const hs = Bread.boardHoles(b);
-  assert.equal(hs.length, 208);
+  assert.equal(hs.length, 184);
   assert.notEqual(hs.find((h) => h.id === 'T+1').net, hs.find((h) => h.id === 'T+12').net);
+  assert.notEqual(hs.find((h) => h.id === 'B-1').net, hs.find((h) => h.id === 'B-12').net);
   assert.equal(hs.find((h) => h.id === 'D1').p[1], 3);
   assert.equal(hs.find((h) => h.id === 'E1').p[1], 7);
+});
+test('the removed inner rail holes are invalid wire endpoints', () => {
+  const doc = p();
+  for (const hole of ['T-4', 'B+4']) {
+    doc.wires[3].from.hole = hole;
+    assert.throws(() => Bread.validate(doc), /导线端点无效/);
+  }
 });
 test('DIP pin geometry and pin numbering, rotated coordinates', () => {
   const doc = p(),

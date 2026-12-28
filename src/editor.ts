@@ -78,7 +78,7 @@ namespace Bread {
     toastTimer = 0,
     space = false,
     controlHeld = false;
-  let boardDraft: Board = preset(400),
+  let boardDraft: Board = preset(350),
     chipDraft: Pick<Chip, 'kind' | 'pins' | 'spacing' | 'rotation'> = {
       kind: 'dip',
       pins: 14,
@@ -483,16 +483,13 @@ namespace Bread {
   function colorPicker(color: string, kind: string) {
     return `<div class="color-grid">${COLORS.map((c) => `<button class="swatch ${c === color ? 'active' : ''}" style="--swatch:${c}" title="${c}" data-color="${c}" data-color-kind="${kind}" aria-label="${c}">${c === color ? icons('check') : ''}</button>`).join('')}</div><label class="color-custom"><input type="color" id="${kind}-color-custom" value="${color}"><span>自定义颜色 · ${color.toUpperCase()}</span></label>`;
   }
-  function holeCount(b: Board) {
-    return 2 * b.rows * b.columns + 4 * b.railHoles;
-  }
   function boardSummary(b: Board) {
-    const count = holeCount(b);
-    return `${count} 孔 · ${b.columns} 列 · ${b.rows * 2} 行<br>间距 2.54 mm · ${b.railHoles ? '4 条电源轨' : '无电源轨'}`;
+    const rails = boardRails(b).length;
+    return `${boardHoles(b).length} 孔 · ${b.columns} 列 · ${b.rows * 2} 行<br>间距 2.54 mm · ${rails ? `${rails} 条电源轨` : '无电源轨'}`;
   }
   function boardFields(b: Board, selected = false) {
-    const count = holeCount(b);
-    return `<div class="preset-grid">${[170, 400, 830].map((n) => `<button data-preset="${n}" class="preset ${count === n ? 'active' : ''}">${n} 孔<small>${n === 170 ? '迷你' : n === 400 ? '半尺寸' : '全尺寸'}</small></button>`).join('')}</div><div class="form-row">${numField('board-cols', '孔列数', b.columns, 4, 100)}${numField('board-rows', '单侧行数', b.rows, 2, 8)}</div><div class="form-row">${numField('board-gap', '凹槽间距', b.gap, 2, 10)}${numField('board-rails', '单条电源轨孔数', b.railHoles, 0, b.columns)}</div>${toggle('board-split', '电源轨分段', b.split)}<div class="pin-summary" style="margin-top:12px">${boardSummary(b)}</div>${selected ? `<div class="panel-actions">${btn('apply-board', '应用参数', 'primary')}${btn('delete', '删除', 'danger', 'trash')}</div>` : `<button class="button primary wide" data-action="add-board">${icons('plus')}添加面包板</button><p class="muted small" style="margin-top:9px">也可点击画布指定位置。</p>`}`;
+    const count = boardHoles(b).length;
+    return `<div class="preset-grid">${[170, 350, 730].map((n) => `<button data-preset="${n}" class="preset ${count === n ? 'active' : ''}">${n} 孔<small>${n === 170 ? '迷你' : n === 350 ? '半尺寸' : '全尺寸'}</small></button>`).join('')}</div><div class="form-row">${numField('board-cols', '孔列数', b.columns, 4, 100)}${numField('board-rows', '单侧行数', b.rows, 2, 8)}</div><div class="form-row">${numField('board-gap', '凹槽间距', b.gap, 2, 10)}${numField('board-rails', '单条电源轨孔数', b.railHoles, 0, b.columns)}</div>${toggle('board-split', '电源轨分段', b.split)}<div class="pin-summary" style="margin-top:12px">${boardSummary(b)}</div>${selected ? `<div class="panel-actions">${btn('apply-board', '应用参数', 'primary')}${btn('delete', '删除', 'danger', 'trash')}</div>` : `<button class="button primary wide" data-action="add-board">${icons('plus')}添加面包板</button><p class="muted small" style="margin-top:9px">也可点击画布指定位置。</p>`}`;
   }
   let selectedBoardEdit: Board | null = null;
   function componentFields(c: Pick<Chip, 'kind' | 'pins' | 'spacing' | 'rotation'>, selected = false) {
@@ -853,7 +850,7 @@ namespace Bread {
       return;
     }
     if (d.preset) {
-      const pre = preset(Number(d.preset) as 170 | 400 | 830);
+      const pre = preset(Number(d.preset) as 170 | 350 | 730);
       if (selection?.type === 'board' && selectedBoardEdit) {
         Object.assign(selectedBoardEdit, {
           columns: pre.columns,
